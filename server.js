@@ -680,6 +680,19 @@ async function getAnalytics(period, df, dt) {
   else if (period === 'month') {
     const now = new Date();
     filtered = orders.filter(o => o.date && o.date.getMonth() === now.getMonth() && o.date.getFullYear() === now.getFullYear());
+  } else if (period === 'today') {
+    const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+    const todayEnd = new Date(); todayEnd.setHours(23, 59, 59, 999);
+    filtered = orders.filter(o => o.date && o.date >= todayStart && o.date <= todayEnd);
+  } else if (period === 'yesterday') {
+    const yStart = new Date(); yStart.setDate(yStart.getDate() - 1); yStart.setHours(0, 0, 0, 0);
+    const yEnd = new Date(); yEnd.setDate(yEnd.getDate() - 1); yEnd.setHours(23, 59, 59, 999);
+    filtered = orders.filter(o => o.date && o.date >= yStart && o.date <= yEnd);
+  } else if (period === 'lastmonth') {
+    const now = new Date();
+    const lmYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+    const lmMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
+    filtered = orders.filter(o => o.date && o.date.getMonth() === lmMonth && o.date.getFullYear() === lmYear);
   } else if (period === 'custom' && (dtFrom || dtTo)) {
     filtered = orders.filter(o => {
       if (!o.date) return true;
@@ -726,6 +739,10 @@ async function getAnalytics(period, df, dt) {
       if (dtFrom && d && d < dtFrom) return;
       if (dtTo && d && d > dtTo) return;
       if (period === 'week') { if (!d || d < weekStart) return; }
+      else if (period === 'month') { const now = new Date(); if (!d || d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return; }
+      else if (period === 'today') { const ts = new Date(); ts.setHours(0,0,0,0); const te = new Date(); te.setHours(23,59,59,999); if (!d || d < ts || d > te) return; }
+      else if (period === 'yesterday') { const ys = new Date(); ys.setDate(ys.getDate()-1); ys.setHours(0,0,0,0); const ye = new Date(); ye.setDate(ye.getDate()-1); ye.setHours(23,59,59,999); if (!d || d < ys || d > ye) return; }
+      else if (period === 'lastmonth') { const now = new Date(); const lm = now.getMonth()===0?11:now.getMonth()-1; const ly = now.getMonth()===0?now.getFullYear()-1:now.getFullYear(); if (!d || d.getMonth()!==lm || d.getFullYear()!==ly) return; }
       totExpenses += _n(r[4]); expCount++;
     });
   }
@@ -897,6 +914,39 @@ async function dbGetStatus() {
     if (e.message === 'No database connected') return { connected: false, id: '', name: '', sheetCount: 0, missing: [], issues: [], lastConn: '' };
     return { connected: false, error: e.message, missing: [], issues: [] };
   }
+}
+
+async function dbCreateStructure() {
+  const id = getDbId();
+  const sheets = getSheets();
+  const res = await sheets.spreadsheets.get({ spreadsheetId: id });
+  const existing = res.data.sheets.map(s => s.properties.title);
+  const headers = {
+    [S.PRODUCTS]: ['SKU', 'Name', 'Sell Price', 'Cost Price', 'Category', 'Active', 'Created'],
+    [S.CUSTOMERS]: ['ID', 'Name', 'Phone', 'Type', 'Created', 'Orders'],
+    [S.ORDERS]: ['Order ID', 'Date', 'Boss', 'Customer', 'Ref', 'Type', 'Items', 'Revenue', 'Cost', 'Profit', 'Margin', 'Week', 'Month'],
+    [S.ITEMS]: ['Item ID', 'Order ID', 'Product', 'Qty', 'Sell Price', 'Revenue', 'Cost Price', 'Cost', 'Profit'],
+    [S.BOSSES]: ['ID', 'Name', 'Role', 'Email', 'Created'],
+    [S.CP]: ['Customer', 'Product', 'Price', 'Updated'],
+    [S.EXPENSES]: ['ID', 'Date', 'Category', 'Description', 'Amount', 'Boss'],
+    [S.DASH]: ['Metric', 'Value', 'Updated'],
+    [S.REPORTS]: ['Report', 'Period', 'Data', 'Generated']
+  };
+  const toCreate = Object.keys(headers).filter(n => !existing.includes(n));
+  if (toCreate.length === 0) return { ok: true, message: 'All sheets already exist', created: [] };
+  const requests = toCreate.map(title => ({ addSheet: { properties: { title } } }));
+  await sheets.spreadsheets.batchUpdate({ spreadsheetId: id, resource: { requests } });
+  // Add header rows
+  const headerUpdates = toCreate.map(title => ({
+    range: `${title}!A1`,
+    values: [headers[title]]
+  }));
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId: id,
+    resource: { valueInputOption: 'RAW', data: headerUpdates }
+  });
+  invalidateCache();
+  return { ok: true, message: `Created ${toCreate.length} sheet(s)`, created: toCreate };
 }
 
 // ── API Routes ────────────────────────────────────────────────────
