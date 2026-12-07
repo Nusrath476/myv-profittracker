@@ -992,53 +992,89 @@ app.delete('/api/expenses/:id', wrap(async (req, res) => { res.json(await delete
 app.get('/api/week', (req, res) => { res.json(getWeekSettings()); });
 app.post('/api/week/save', (req, res) => { res.json(saveWeekStart(req.body.iso)); });
 
-// ── WhatsApp (whapi.cloud) ────────────────────────────────────────
+// ── WhatsApp (Evolution API, called directly — no n8n, no third-party gateway) ──
+// Settings live in whatsapp_config.json on the server (never in git): evoUrl, instance, apiKey, phone.
+// Env vars override the file: EVO_URL, EVO_INSTANCE, EVO_API_KEY, WA_PHONE.
 const WA_CFG_FILE = path.join(__dirname, 'whatsapp_config.json');
+const EVO_DEFAULT_URL = 'https://evo-api.myvtrading.cloud';
 
 function waReadCfg() {
-  try { return JSON.parse(fs.readFileSync(WA_CFG_FILE, 'utf8')); } catch { return {}; }
+  let f = {};
+  try { f = JSON.parse(fs.readFileSync(WA_CFG_FILE, 'utf8')); } catch { f = {}; }
+  return {
+    evoUrl: String(process.env.EVO_URL || f.evoUrl || EVO_DEFAULT_URL).replace(/\/+$/, ''),
+    instance: String(process.env.EVO_INSTANCE || f.instance || ''),
+    apiKey: String(process.env.EVO_API_KEY || f.apiKey || ''),
+    phone: String(process.env.WA_PHONE || f.phone || ''),
+    fromEnv: !!process.env.EVO_API_KEY
+  };
 }
 function waWriteCfg(cfg) {
-  fs.writeFileSync(WA_CFG_FILE, JSON.stringify(cfg, null, 2));
+  const keep = { evoUrl: cfg.evoUrl, instance: cfg.instance, apiKey: cfg.apiKey, phone: cfg.phone };
+  fs.writeFileSync(WA_CFG_FILE, JSON.stringify(keep, null, 2), { mode: 0o600 });
 }
+const cleanPhone = v => String(v || '').replace(/\D/g, '').replace(/^0(7\d{9})$/, '44$1');   // UK 07… → 447…
 
-async function waSend(token, to, text) {
-  const r = await fetch(`https://gate.whapi.cloud/messages/text`, {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ to: `${to}@s.whatsapp.net`, body: text })
-  });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.message || j.error || 'WhatsApp send failed');
+async function waSend(cfg, to, text) {
+  if (!cfg.apiKey) throw new Error('No Evolution API key saved. Open the WhatsApp page and save it.');
+  if (!cfg.instance) throw new Error('No Evolution instance name saved.');
+  const number = cleanPhone(to);
+  if (!/^\d{8,15}$/.test(number)) throw new Error('The WhatsApp number looks wrong. Use country code + number, e.g. 447912345678.');
+  let r, j = {};
+  try {
+    r = await fetch(`${cfg.evoUrl}/message/sendText/${encodeURIComponent(cfg.instance)}`, {
+      method: 'POST',
+      headers: { apikey: cfg.apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ number, text }),
+      signal: AbortSignal.timeout(30000)
+    });
+    j = await r.json().catch(() => ({}));
+  } catch (e) {
+    throw new Error('Could not reach Evolution API at ' + cfg.evoUrl + ' (' + (e.name === 'TimeoutError' ? 'timed out' : e.message) + ').');
+  }
+  if (r.status === 401 || r.status === 403) throw new Error('Evolution API did not accept the API key.');
+  if (r.status === 404) throw new Error('Evolution API has no instance called "' + cfg.instance + '".');
+  if (!r.ok) {
+    const m = j && ((j.response && JSON.stringify(j.response.message || j.response)) || j.message || j.error);
+    throw new Error('Evolution API error ' + r.status + (m ? ': ' + String(m).slice(0, 200) : ''));
+  }
   return j;
 }
 
 app.get('/api/whatsapp/config', (req, res) => {
   const cfg = waReadCfg();
-  res.json({ phone: cfg.phone || '', hasToken: !!(cfg.token) });
+  res.json({ phone: cfg.phone, evoUrl: cfg.evoUrl, instance: cfg.instance, hasKey: !!cfg.apiKey, keyHint: cfg.apiKey ? '••••' + cfg.apiKey.slice(-4) : '', fromEnv: cfg.fromEnv });
 });
 
 app.post('/api/whatsapp/config', (req, res) => {
-  const existing = waReadCfg();
-  const updated = { ...existing };
-  if (req.body.token) updated.token = req.body.token;
-  if (req.body.phone) updated.phone = req.body.phone;
-  waWriteCfg(updated);
+  const cfg = waReadCfg();
+  const b = req.body || {};
+  if (b.evoUrl !== undefined) {
+    const u = String(b.evoUrl).trim().replace(/\/+$/, '');
+    if (u && !/^https?:\/\/[^\s]+$/.test(u)) return res.status(400).json({ ok: false, error: 'The Evolution API address must start with https:// (or http:// on the same server).' });
+    cfg.evoUrl = u || EVO_DEFAULT_URL;
+  }
+  if (b.instance !== undefined) {
+    const i = String(b.instance).trim();
+    if (i && !/^[A-Za-z0-9_.-]{1,80}$/.test(i)) return res.status(400).json({ ok: false, error: 'The instance name can only use letters, numbers, - _ and .' });
+    cfg.instance = i;
+  }
+  if (b.apiKey) cfg.apiKey = String(b.apiKey).trim();
+  if (b.phone !== undefined) cfg.phone = cleanPhone(b.phone);
+  waWriteCfg(cfg);
   res.json({ ok: true });
 });
 
 app.post('/api/whatsapp/test', wrap(async (req, res) => {
   const cfg = waReadCfg();
-  if (!cfg.token) throw new Error('No API token saved. Please save config first.');
   if (!cfg.phone) throw new Error('No phone number saved. Please save config first.');
   const text = `✅ *MYV Profit Tracker*\n\nTest message — WhatsApp is connected! 🎉\n\n_Sent: ${new Date().toLocaleString('en-GB')}_`;
-  await waSend(cfg.token, cfg.phone, text);
+  await waSend(cfg, cfg.phone, text);
   res.json({ ok: true });
 }));
 
 app.post('/api/whatsapp/send-report', wrap(async (req, res) => {
   const cfg = waReadCfg();
-  if (!cfg.token) throw new Error('No API token saved.');
   const to = req.body.to || cfg.phone;
   if (!to) throw new Error('No phone number. Save config first.');
   const period = req.body.period || 'daily';
@@ -1062,7 +1098,7 @@ app.post('/api/whatsapp/send-report', wrap(async (req, res) => {
     });
   }
   text += `\n_${new Date().toLocaleString('en-GB')}_`;
-  await waSend(cfg.token, to, text);
+  await waSend(cfg, to, text);
   res.json({ ok: true });
 }));
 

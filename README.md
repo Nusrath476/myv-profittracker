@@ -23,6 +23,14 @@ cd /root/myv-tracker && git pull && pm2 restart myv-tracker
 
 Open `http://YOUR_VPS_IP:3000/db.html` → Swap to New Google Sheet
 
+## WhatsApp reports (Evolution API)
+
+Reports are sent straight to your own Evolution API — no whapi.cloud, no n8n.
+Open the **WhatsApp** page and fill in: Evolution API address (e.g. `https://evo-api.myvtrading.cloud`),
+instance name, the instance's API token, and the number to send reports to. Then press **Send Test Message**.
+The settings are saved on the server in `whatsapp_config.json` (not in git). You can instead set
+`EVO_URL`, `EVO_INSTANCE`, `EVO_API_KEY` and `WA_PHONE` as environment variables.
+
 ## Files
 
 - `server.js` — Express API server (Google Sheets backend)

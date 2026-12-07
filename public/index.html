@@ -1206,16 +1206,24 @@ pages.whatsapp = async function() {
   body.innerHTML = `
     <div class="card">
       <h2 style="margin-bottom:4px">💬 WhatsApp Integration</h2>
-      <p style="font-size:12px;color:#64748b;margin-bottom:14px">Send daily/weekly profit summaries to WhatsApp using <b>whapi.cloud</b> (free tier available).</p>
+      <p style="font-size:12px;color:#64748b;margin-bottom:14px">Send daily/weekly profit summaries to WhatsApp through <b>your own Evolution API</b> (no monthly gateway fee).</p>
       <div id="wa-cfg-status"></div>
 
       <div class="section-hdr">Setup</div>
       <div class="f">
-        <label>API Token (from whapi.cloud)</label>
-        <input id="wa-token" type="password" placeholder="Paste your whapi.cloud token here" autocomplete="off">
+        <label>Evolution API address</label>
+        <input id="wa-evourl" type="url" placeholder="https://evo-api.myvtrading.cloud" autocomplete="off">
       </div>
       <div class="f">
-        <label>Your WhatsApp Number (with country code, no +)</label>
+        <label>Instance name (the WhatsApp number in Evolution)</label>
+        <input id="wa-instance" type="text" placeholder="e.g. MYV-Tracker" autocomplete="off">
+      </div>
+      <div class="f">
+        <label>Evolution API key (instance token)</label>
+        <input id="wa-token" type="password" placeholder="Paste the instance token" autocomplete="new-password">
+      </div>
+      <div class="f">
+        <label>Send reports to (WhatsApp number, country code, no +)</label>
         <input id="wa-phone" type="tel" placeholder="e.g. 447912345678">
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1246,13 +1254,12 @@ pages.whatsapp = async function() {
     </div>
 
     <div class="card" style="margin-top:0">
-      <div class="section-hdr">How to Get Your API Token</div>
+      <div class="section-hdr">Where to find these</div>
       <ol style="padding-left:18px;font-size:12px;line-height:2;color:#374151">
-        <li>Go to <b>whapi.cloud</b> and sign up (free)</li>
-        <li>Create a new Channel → scan the QR code with your phone's WhatsApp</li>
-        <li>Copy the <b>API Token</b> from the channel dashboard</li>
-        <li>Paste it above and save</li>
-        <li>Your WhatsApp is now connected! Send a test message to confirm.</li>
+        <li><b>Address:</b> your Evolution API, e.g. <code>https://evo-api.myvtrading.cloud</code></li>
+        <li><b>Instance name:</b> Evolution Manager → the instance linked to the WhatsApp number that should send the reports</li>
+        <li><b>API key:</b> Evolution Manager → that instance → <b>Token</b> (only works for that one number)</li>
+        <li>Save, then press <b>Send Test Message</b>. The key is kept on the server and never shown again.</li>
       </ol>
     </div>`;
   waLoadConfig();
@@ -1261,23 +1268,28 @@ pages.whatsapp = async function() {
 async function waLoadConfig() {
   try {
     const cfg = await get('/whatsapp/config');
-    if(cfg.phone) {
-      document.getElementById('wa-phone').value = cfg.phone;
-      document.getElementById('wa-cfg-status').innerHTML = `<div class="msg ok">✓ WhatsApp connected to <b>${esc(cfg.phone)}</b></div>`;
-    }
-    if(cfg.hasToken) {
-      document.getElementById('wa-token').placeholder = '(token saved — paste to update)';
-    }
+    document.getElementById('wa-evourl').value = cfg.evoUrl || '';
+    document.getElementById('wa-instance').value = cfg.instance || '';
+    if(cfg.phone) document.getElementById('wa-phone').value = cfg.phone;
+    if(cfg.hasKey) document.getElementById('wa-token').placeholder = `(key saved ${cfg.keyHint} — paste to change)`;
+    document.getElementById('wa-cfg-status').innerHTML = cfg.hasKey && cfg.instance && cfg.phone
+      ? `<div class="msg ok">✓ Set up: instance <b>${esc(cfg.instance)}</b>, reports to <b>${esc(cfg.phone)}</b>. Send a test message to check.</div>`
+      : `<div class="msg info">Fill in the Evolution API details below.</div>`;
   } catch(e) {}
 }
 
 async function waSaveConfig() {
-  const token = document.getElementById('wa-token').value.trim();
+  const apiKey = document.getElementById('wa-token').value.trim();
   const phone = document.getElementById('wa-phone').value.trim().replace(/\D/g,'');
-  if(!phone) { showMsg('wa-cfg-msg','Enter your WhatsApp number','er'); return; }
+  const evoUrl = document.getElementById('wa-evourl').value.trim();
+  const instance = document.getElementById('wa-instance').value.trim();
+  if(!instance) { showMsg('wa-cfg-msg','Enter the Evolution instance name','er'); return; }
+  if(!phone) { showMsg('wa-cfg-msg','Enter the WhatsApp number for reports','er'); return; }
   showMsg('wa-cfg-msg','Saving...','info');
   try {
-    await post('/whatsapp/config', {token: token||undefined, phone});
+    const r = await post('/whatsapp/config', {apiKey: apiKey||undefined, phone, evoUrl, instance});
+    if (r && r.ok === false) throw new Error(r.error || 'Could not save');
+    document.getElementById('wa-token').value = '';
     showMsg('wa-cfg-msg','✓ Config saved','ok');
     toast('✓ WhatsApp config saved');
     waLoadConfig();

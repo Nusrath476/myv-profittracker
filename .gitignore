@@ -3,3 +3,4 @@ credentials.json
 db_config.json
 .env
 *.log
+whatsapp_config.json
