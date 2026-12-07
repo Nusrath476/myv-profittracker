@@ -75,9 +75,9 @@ table.sm-tbl td{padding:6px 10px;border-bottom:1px solid #f8fafc}
 .pager{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#64748b}
 #toast{position:fixed;bottom:20px;right:20px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;font-size:12px;font-weight:600;z-index:9999;display:none;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .page{display:none}.page.active{display:block}
-.stat-card{text-align:center;padding:12px}
+.stat-card{text-align:center;padding:14px 10px;border-radius:10px;background:#fff;border:1px solid #e2e8f0}
 .stat-card .v{font-size:22px;font-weight:800;line-height:1.1}
-.stat-card .l{font-size:10px;color:#64748b;text-transform:uppercase;margin-top:2px}
+.stat-card .l{font-size:10px;color:#64748b;text-transform:uppercase;margin-top:4px;letter-spacing:.4px}
 .wk-pill{display:inline-block;background:#e0e7ff;color:#4338ca;border-radius:12px;padding:2px 8px;font-size:11px;font-weight:700;margin-right:4px}
 .ordt .act{white-space:nowrap}
 .rpt-section-hdr{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#475569;margin:14px 0 4px;border-bottom:2px solid #0f172a;padding-bottom:4px}
@@ -109,6 +109,7 @@ table.sm-tbl td{padding:6px 10px;border-bottom:1px solid #f8fafc}
   <a onclick="nav('bosses')" id="n-bosses">Bosses</a>
   <a onclick="nav('expenses')" id="n-expenses">💷 Expenses</a>
   <a onclick="nav('db')" id="n-db">⚙ DB</a>
+  <a onclick="nav('whatsapp')" id="n-whatsapp">💬 WhatsApp</a>
 </div>
 <div class="body" id="body">
   <div class="ld" id="main-loading">Loading...</div>
@@ -160,9 +161,9 @@ const pages = {};
 pages.dash = async function() {
   const body = document.getElementById('body');
   body.innerHTML = `
-    <div class="card">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px">
-        <div><select id="dash-period" onchange="dashLoad()">
+    <div class="card" style="padding:10px 14px">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+        <select id="dash-period" onchange="dashLoad()" style="width:auto;min-width:130px">
           <option value="all">All Time</option>
           <option value="today">Today</option>
           <option value="yesterday">Yesterday</option>
@@ -170,14 +171,14 @@ pages.dash = async function() {
           <option value="month">This Month</option>
           <option value="lastmonth">Last Month</option>
           <option value="custom">Custom</option>
-        </select></div>
-        <div id="dash-custom" style="display:none;gap:6px">
-          <input type="date" id="dash-df" oninput="dashLoad()">
-          <input type="date" id="dash-dt" oninput="dashLoad()">
+        </select>
+        <div id="dash-custom" style="display:none;gap:6px;flex-wrap:wrap">
+          <input type="date" id="dash-df" oninput="dashLoad()" style="width:auto">
+          <input type="date" id="dash-dt" oninput="dashLoad()" style="width:auto">
         </div>
       </div>
-      <div id="dash-stats"></div>
     </div>
+    <div id="dash-stats"></div>
     <div id="dash-content"></div>`;
   dashLoad();
 };
@@ -205,7 +206,11 @@ async function dashLoad() {
       <div class="g2" style="margin-top:4px">
         <div class="stat-card"><div class="v">${a.totalOrders}</div><div class="l">Orders</div></div>
         <div class="stat-card">
-          <div style="font-size:11px"><span class="pos">W ${fmt(a.wProfit)}</span> &nbsp; <span class="pos">R ${fmt(a.rProfit)}</span></div>
+          <div style="display:flex;justify-content:center;gap:14px;align-items:baseline">
+            <span style="font-size:14px;font-weight:800" class="${cls(a.wProfit)}">${fmt(a.wProfit)}</span>
+            <span style="font-size:12px;color:#94a3b8">/</span>
+            <span style="font-size:14px;font-weight:800" class="${cls(a.rProfit)}">${fmt(a.rProfit)}</span>
+          </div>
           <div class="l">Wholesale / Retail Profit</div>
         </div>
       </div>`;
@@ -1193,6 +1198,108 @@ async function loadFD() {
   if(FD.bosses.length) return;
   try{FD=await get('/formdata');}catch(e){}
   try{PRODS=await get('/products');}catch(e){}
+}
+
+// ── WHATSAPP ────────────────────────────────────────────────────
+pages.whatsapp = async function() {
+  const body = document.getElementById('body');
+  body.innerHTML = `
+    <div class="card">
+      <h2 style="margin-bottom:4px">💬 WhatsApp Integration</h2>
+      <p style="font-size:12px;color:#64748b;margin-bottom:14px">Send daily/weekly profit summaries to WhatsApp using <b>whapi.cloud</b> (free tier available).</p>
+      <div id="wa-cfg-status"></div>
+
+      <div class="section-hdr">Setup</div>
+      <div class="f">
+        <label>API Token (from whapi.cloud)</label>
+        <input id="wa-token" type="password" placeholder="Paste your whapi.cloud token here" autocomplete="off">
+      </div>
+      <div class="f">
+        <label>Your WhatsApp Number (with country code, no +)</label>
+        <input id="wa-phone" type="tel" placeholder="e.g. 447912345678">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-s btn-sm" onclick="waSaveConfig()">💾 Save Config</button>
+        <button class="btn btn-o btn-sm" onclick="waTestMsg()">📤 Send Test Message</button>
+      </div>
+      <div id="wa-cfg-msg"></div>
+    </div>
+
+    <div class="card" style="margin-top:0">
+      <div class="section-hdr">Send Summary Now</div>
+      <div class="g2">
+        <div class="f">
+          <label>Report Type</label>
+          <select id="wa-rtype">
+            <option value="daily">Today's Summary</option>
+            <option value="week">This Week's Summary</option>
+            <option value="month">This Month's Summary</option>
+          </select>
+        </div>
+        <div class="f">
+          <label>Send To (number, optional — uses saved if blank)</label>
+          <input id="wa-to" type="tel" placeholder="447912345678">
+        </div>
+      </div>
+      <button class="btn btn-p btn-sm" onclick="waSendReport()">📊 Send Report via WhatsApp</button>
+      <div id="wa-send-msg"></div>
+    </div>
+
+    <div class="card" style="margin-top:0">
+      <div class="section-hdr">How to Get Your API Token</div>
+      <ol style="padding-left:18px;font-size:12px;line-height:2;color:#374151">
+        <li>Go to <b>whapi.cloud</b> and sign up (free)</li>
+        <li>Create a new Channel → scan the QR code with your phone's WhatsApp</li>
+        <li>Copy the <b>API Token</b> from the channel dashboard</li>
+        <li>Paste it above and save</li>
+        <li>Your WhatsApp is now connected! Send a test message to confirm.</li>
+      </ol>
+    </div>`;
+  waLoadConfig();
+};
+
+async function waLoadConfig() {
+  try {
+    const cfg = await get('/whatsapp/config');
+    if(cfg.phone) {
+      document.getElementById('wa-phone').value = cfg.phone;
+      document.getElementById('wa-cfg-status').innerHTML = `<div class="msg ok">✓ WhatsApp connected to <b>${esc(cfg.phone)}</b></div>`;
+    }
+    if(cfg.hasToken) {
+      document.getElementById('wa-token').placeholder = '(token saved — paste to update)';
+    }
+  } catch(e) {}
+}
+
+async function waSaveConfig() {
+  const token = document.getElementById('wa-token').value.trim();
+  const phone = document.getElementById('wa-phone').value.trim().replace(/\D/g,'');
+  if(!phone) { showMsg('wa-cfg-msg','Enter your WhatsApp number','er'); return; }
+  showMsg('wa-cfg-msg','Saving...','info');
+  try {
+    await post('/whatsapp/config', {token: token||undefined, phone});
+    showMsg('wa-cfg-msg','✓ Config saved','ok');
+    toast('✓ WhatsApp config saved');
+    waLoadConfig();
+  } catch(e) { showMsg('wa-cfg-msg', e.message, 'er'); }
+}
+
+async function waTestMsg() {
+  showMsg('wa-cfg-msg','Sending test message...','info');
+  try {
+    const r = await post('/whatsapp/test', {});
+    showMsg('wa-cfg-msg', r.ok ? '✓ Test message sent! Check your WhatsApp.' : (r.error||'Failed'), r.ok?'ok':'er');
+  } catch(e) { showMsg('wa-cfg-msg', e.message, 'er'); }
+}
+
+async function waSendReport() {
+  const rtype = document.getElementById('wa-rtype').value;
+  const to = document.getElementById('wa-to').value.trim().replace(/\D/g,'');
+  showMsg('wa-send-msg','Sending...','info');
+  try {
+    const r = await post('/whatsapp/send-report', {period: rtype, to: to||undefined});
+    showMsg('wa-send-msg', r.ok ? '✓ Report sent! Check your WhatsApp.' : (r.error||'Failed'), r.ok?'ok':'er');
+  } catch(e) { showMsg('wa-send-msg', e.message, 'er'); }
 }
 
 // ── Init ─────────────────────────────────────────────────────────

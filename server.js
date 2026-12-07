@@ -992,6 +992,80 @@ app.delete('/api/expenses/:id', wrap(async (req, res) => { res.json(await delete
 app.get('/api/week', (req, res) => { res.json(getWeekSettings()); });
 app.post('/api/week/save', (req, res) => { res.json(saveWeekStart(req.body.iso)); });
 
+// ── WhatsApp (whapi.cloud) ────────────────────────────────────────
+const WA_CFG_FILE = path.join(__dirname, 'whatsapp_config.json');
+
+function waReadCfg() {
+  try { return JSON.parse(fs.readFileSync(WA_CFG_FILE, 'utf8')); } catch { return {}; }
+}
+function waWriteCfg(cfg) {
+  fs.writeFileSync(WA_CFG_FILE, JSON.stringify(cfg, null, 2));
+}
+
+async function waSend(token, to, text) {
+  const r = await fetch(`https://gate.whapi.cloud/messages/text`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to: `${to}@s.whatsapp.net`, body: text })
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.message || j.error || 'WhatsApp send failed');
+  return j;
+}
+
+app.get('/api/whatsapp/config', (req, res) => {
+  const cfg = waReadCfg();
+  res.json({ phone: cfg.phone || '', hasToken: !!(cfg.token) });
+});
+
+app.post('/api/whatsapp/config', (req, res) => {
+  const existing = waReadCfg();
+  const updated = { ...existing };
+  if (req.body.token) updated.token = req.body.token;
+  if (req.body.phone) updated.phone = req.body.phone;
+  waWriteCfg(updated);
+  res.json({ ok: true });
+});
+
+app.post('/api/whatsapp/test', wrap(async (req, res) => {
+  const cfg = waReadCfg();
+  if (!cfg.token) throw new Error('No API token saved. Please save config first.');
+  if (!cfg.phone) throw new Error('No phone number saved. Please save config first.');
+  const text = `✅ *MYV Profit Tracker*\n\nTest message — WhatsApp is connected! 🎉\n\n_Sent: ${new Date().toLocaleString('en-GB')}_`;
+  await waSend(cfg.token, cfg.phone, text);
+  res.json({ ok: true });
+}));
+
+app.post('/api/whatsapp/send-report', wrap(async (req, res) => {
+  const cfg = waReadCfg();
+  if (!cfg.token) throw new Error('No API token saved.');
+  const to = req.body.to || cfg.phone;
+  if (!to) throw new Error('No phone number. Save config first.');
+  const period = req.body.period || 'daily';
+  const a = await getAnalytics(period === 'daily' ? 'today' : period === 'week' ? 'week' : 'month');
+  const pLabel = period === 'daily' ? 'Today' : period === 'week' ? 'This Week' : 'This Month';
+  const margin = a.totRev > 0 ? ((a.totProfit / a.totRev) * 100).toFixed(1) + '%' : '0%';
+  const nMargin = a.totRev > 0 ? ((a.netProfit / a.totRev) * 100).toFixed(1) + '%' : '0%';
+  const fmtW = n => '£' + Math.abs(parseFloat(n) || 0).toFixed(2);
+  let text = `📊 *MYV Profit Tracker — ${pLabel}*\n\n`;
+  text += `💰 Revenue: *${fmtW(a.totRev)}*\n`;
+  text += `✅ Profit: *${fmtW(a.totProfit)}* (${margin})\n`;
+  text += `💸 Expenses: *-${fmtW(a.totExpenses)}*\n`;
+  text += `🏆 Net Profit: *${fmtW(a.netProfit)}* (${nMargin})\n`;
+  text += `📦 Orders: *${a.totalOrders}*\n`;
+  text += `\n🔵 Wholesale: ${fmtW(a.wProfit)}\n`;
+  text += `🟢 Retail: ${fmtW(a.rProfit)}\n`;
+  if (a.bossMap && Object.keys(a.bossMap).length) {
+    text += '\n*By Boss:*\n';
+    Object.entries(a.bossMap).sort((x, y) => y[1].profit - x[1].profit).slice(0, 5).forEach(([b, bm]) => {
+      text += `  • ${b}: ${fmtW(bm.profit)} (${bm.orders} orders)\n`;
+    });
+  }
+  text += `\n_${new Date().toLocaleString('en-GB')}_`;
+  await waSend(cfg.token, to, text);
+  res.json({ ok: true });
+}));
+
 // ── Health Check ──────────────────────────────────────────────────
 app.get('/api/health', (req, res) => { res.json({ ok: true, version: 'VPS-1.0', ts: new Date().toISOString() }); });
 
