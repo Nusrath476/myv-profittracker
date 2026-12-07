@@ -126,7 +126,7 @@ function toast(msg, dur=2500) {
   clearTimeout(t._t); t._t = setTimeout(()=>t.style.display='none', dur);
 }
 
-function £(n) { return '£' + Math.abs(parseFloat(n)||0).toFixed(2); }
+function fmt(n) { return '£' + Math.abs(parseFloat(n)||0).toFixed(2); }
 function pct(p,r) { return r?((p/r)*100).toFixed(1)+'%':'0%'; }
 function cls(n) { return n>=0?'pos':'neg'; }
 function esc(s) { const d=document.createElement('div');d.textContent=s;return d.innerHTML; }
@@ -182,15 +182,15 @@ async function dashLoad() {
     const nMargin = a.totRev>0?((a.netProfit/a.totRev)*100).toFixed(1)+'%':'0%';
     document.getElementById('dash-stats').innerHTML = `
       <div class="g4">
-        <div class="stat-card"><div class="v">${£(a.totRev)}</div><div class="l">Revenue</div></div>
-        <div class="stat-card"><div class="v ${cls(a.totProfit)}">${£(a.totProfit)}</div><div class="l">Profit (${margin})</div></div>
-        <div class="stat-card"><div class="v neg">-${£(a.totExpenses)}</div><div class="l">Expenses</div></div>
-        <div class="stat-card"><div class="v ${cls(a.netProfit)}">${£(a.netProfit)}</div><div class="l">Net (${nMargin})</div></div>
+        <div class="stat-card"><div class="v">${fmt(a.totRev)}</div><div class="l">Revenue</div></div>
+        <div class="stat-card"><div class="v ${cls(a.totProfit)}">${fmt(a.totProfit)}</div><div class="l">Profit (${margin})</div></div>
+        <div class="stat-card"><div class="v neg">-${fmt(a.totExpenses)}</div><div class="l">Expenses</div></div>
+        <div class="stat-card"><div class="v ${cls(a.netProfit)}">${fmt(a.netProfit)}</div><div class="l">Net (${nMargin})</div></div>
       </div>
       <div class="g2" style="margin-top:4px">
         <div class="stat-card"><div class="v">${a.totalOrders}</div><div class="l">Orders</div></div>
         <div class="stat-card">
-          <div style="font-size:11px"><span class="pos">W ${£(a.wProfit)}</span> &nbsp; <span class="pos">R ${£(a.rProfit)}</span></div>
+          <div style="font-size:11px"><span class="pos">W ${fmt(a.wProfit)}</span> &nbsp; <span class="pos">R ${fmt(a.rProfit)}</span></div>
           <div class="l">Wholesale / Retail Profit</div>
         </div>
       </div>`;
@@ -202,7 +202,7 @@ async function dashLoad() {
       html += '<div class="card"><div class="section-hdr">By Boss</div><table class="ordt"><tr><th>Boss</th><th>Revenue</th><th>Profit</th><th>Margin</th><th>Orders</th></tr>';
       Object.entries(a.bossMap).sort((x,y)=>y[1].profit-x[1].profit).forEach(([b,bm])=>{
         const mg = bm.rev>0?((bm.profit/bm.rev)*100).toFixed(1)+'%':'0%';
-        html += `<tr><td><b>${esc(b)}</b></td><td class="mn">${£(bm.rev)}</td><td class="mn ${cls(bm.profit)}">${£(bm.profit)}</td><td>${mg}</td><td>${bm.orders}</td></tr>`;
+        html += `<tr><td><b>${esc(b)}</b></td><td class="mn">${fmt(bm.rev)}</td><td class="mn ${cls(bm.profit)}">${fmt(bm.profit)}</td><td>${mg}</td><td>${bm.orders}</td></tr>`;
       });
       html += '</table></div>';
     }
@@ -212,7 +212,7 @@ async function dashLoad() {
       html += '<div class="card"><div class="section-hdr">Weekly Trend</div><table class="ordt"><tr><th>Week</th><th>Revenue</th><th>Cost</th><th>Profit</th><th>Margin</th><th>Orders</th></tr>';
       a.weekTrend.forEach(w=>{
         const mg = w.rev>0?((w.profit/w.rev)*100).toFixed(1)+'%':'0%';
-        html += `<tr><td><span class="wk-pill">${esc(w.w||w.week)}</span></td><td class="mn">${£(w.rev)}</td><td class="mn neg">-${£(w.cost)}</td><td class="mn ${cls(w.profit)}">${£(w.profit)}</td><td>${mg}</td><td>${w.orders}</td></tr>`;
+        html += `<tr><td><span class="wk-pill">${esc(w.w||w.week)}</span></td><td class="mn">${fmt(w.rev)}</td><td class="mn neg">-${fmt(w.cost)}</td><td class="mn ${cls(w.profit)}">${fmt(w.profit)}</td><td>${mg}</td><td>${w.orders}</td></tr>`;
       });
       html += '</table></div>';
     }
@@ -222,7 +222,7 @@ async function dashLoad() {
       html += '<div class="card"><div class="section-hdr">Top Products</div><table class="ordt"><tr><th>#</th><th>Product</th><th>Qty</th><th>Revenue</th><th>Profit</th><th>Margin</th></tr>';
       a.topProds.forEach((p,i)=>{
         const mg = p.rev>0?((p.profit/p.rev)*100).toFixed(1)+'%':'0%';
-        html += `<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${p.qty}</td><td class="mn">${£(p.rev)}</td><td class="mn ${cls(p.profit)}">${£(p.profit)}</td><td>${mg}</td></tr>`;
+        html += `<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${p.qty}</td><td class="mn">${fmt(p.rev)}</td><td class="mn ${cls(p.profit)}">${fmt(p.profit)}</td><td>${mg}</td></tr>`;
       });
       html += '</table></div>';
     }
@@ -231,7 +231,7 @@ async function dashLoad() {
     if(a.topCusts?.length) {
       html += '<div class="card"><div class="section-hdr">Top Customers</div><table class="ordt"><tr><th>Customer</th><th>Revenue</th><th>Profit</th><th>Orders</th></tr>';
       a.topCusts.forEach(c=>{
-        html += `<tr><td>${esc(c.name)}</td><td class="mn">${£(c.rev)}</td><td class="mn ${cls(c.profit)}">${£(c.profit)}</td><td>${c.orders}</td></tr>`;
+        html += `<tr><td>${esc(c.name)}</td><td class="mn">${fmt(c.rev)}</td><td class="mn ${cls(c.profit)}">${fmt(c.profit)}</td><td>${c.orders}</td></tr>`;
       });
       html += '</table></div>';
     }
@@ -316,17 +316,17 @@ function renderItems(items, cpMap={}) {
     const cpPrice = cpMap[cpKey] || 0;
     const useSell = cpPrice > 0 ? cpPrice : it.unitSell;
     const cost = findCostLocal(it.name);
-    const costTxt = cost>0 ? `<span class="cost-ok">Cost: ${£(cost)}</span>` : `<span class="cost-warn">⚠ NO COST</span>`;
+    const costTxt = cost>0 ? `<span class="cost-ok">Cost: ${fmt(cost)}</span>` : `<span class="cost-warn">⚠ NO COST</span>`;
     html += `<div class="it-row" data-idx="${i}">
       <div class="nm">${esc(it.name)}${cpPrice>0?'<span class="cost-ok" style="margin-left:4px">★CP</span>':''}</div>
       <input type="number" step="0.01" value="${it.qty}" placeholder="Qty" oninput="calcRow(${i})" id="qty-${i}" style="max-width:70px">
       <input type="number" step="0.01" value="${useSell}" placeholder="Sell" oninput="calcRow(${i})" id="sell-${i}" style="max-width:80px">
-      <span class="mn" id="tot-${i}">${£(it.total)}</span>
+      <span class="mn" id="tot-${i}">${fmt(it.total)}</span>
       ${costTxt}
       <button class="del" onclick="removeItem(${i})">✕</button>
     </div>`;
   });
-  html += `<div style="text-align:right;font-weight:800;font-size:14px;margin-top:8px">Total: <span id="grand-tot">${£(tRev)}</span></div>`;
+  html += `<div style="text-align:right;font-weight:800;font-size:14px;margin-top:8px">Total: <span id="grand-tot">${fmt(tRev)}</span></div>`;
   html += '</div>';
   wrap.innerHTML = html;
   wrap._items = items;
@@ -343,7 +343,7 @@ function calcRow(i) {
   const qty = parseFloat(document.getElementById(`qty-${i}`)?.value)||0;
   const sell = parseFloat(document.getElementById(`sell-${i}`)?.value)||0;
   const tot = +(qty*sell).toFixed(2);
-  if(document.getElementById(`tot-${i}`)) document.getElementById(`tot-${i}`).textContent = £(tot);
+  if(document.getElementById(`tot-${i}`)) document.getElementById(`tot-${i}`).textContent = fmt(tot);
   updateGrandTotal();
 }
 
@@ -355,7 +355,7 @@ function updateGrandTotal() {
     t += qty*sell;
   });
   const gt = document.getElementById('grand-tot');
-  if(gt) gt.textContent = £(t);
+  if(gt) gt.textContent = fmt(t);
 }
 
 function removeItem(idx) {
@@ -398,7 +398,7 @@ async function submitOrder() {
   try {
     const ws = FD.week;
     const r = await post('/orders/save', {boss, customer, ref, date, type, items, week: ws.currentWeek});
-    let msg = `✓ ${r.orderId} saved — Rev: ${£(r.revenue)} | Profit: ${£(r.profit)}`;
+    let msg = `✓ ${r.orderId} saved — Rev: ${fmt(r.revenue)} | Profit: ${fmt(r.profit)}`;
     if(r.missing?.length) msg += ` ⚠ No cost: ${r.missing.join(', ')}`;
     showMsg('order-msg', msg, r.missing?.length?'wn':'ok');
     toast(`✓ ${r.orderId} saved`);
@@ -441,7 +441,7 @@ async function searchOrders() {
     const wrap = document.getElementById('ret-orders');
     if(!orders.length) { wrap.innerHTML='<div class="ld">No orders found</div>'; return; }
     wrap.innerHTML = '<table class="ordt"><tr><th>Order</th><th>Date</th><th>Customer</th><th>Revenue</th><th></th></tr>' +
-      orders.slice(0,20).map(o=>`<tr><td class="mn">${esc(o.orderId)}</td><td>${esc(o.date)}</td><td>${esc(o.customer||o.ref)}</td><td class="mn">${£(o.revenue)}</td><td><button class="btn btn-xs btn-o" onclick="loadEdit('${esc(o.orderId)}')">Edit</button></td></tr>`).join('') +
+      orders.slice(0,20).map(o=>`<tr><td class="mn">${esc(o.orderId)}</td><td>${esc(o.date)}</td><td>${esc(o.customer||o.ref)}</td><td class="mn">${fmt(o.revenue)}</td><td><button class="btn btn-xs btn-o" onclick="loadEdit('${esc(o.orderId)}')">Edit</button></td></tr>`).join('') +
       '</table>';
   } catch(e){}
 }
@@ -458,15 +458,15 @@ async function loadEdit(orderId) {
     const allOrds = await get('/orders');
     const ord = allOrds.find(o=>o.orderId===orderId);
     let html = `<div class="card"><div class="section-hdr">Editing ${orderId}</div>`;
-    if(ord) html += `<div style="font-size:12px;color:#64748b;margin-bottom:8px">${esc(ord.customer)} | ${esc(ord.date)} | ${esc(ord.type)} | <span class="mn">${£(ord.revenue)}</span></div>`;
+    if(ord) html += `<div style="font-size:12px;color:#64748b;margin-bottom:8px">${esc(ord.customer)} | ${esc(ord.date)} | ${esc(ord.type)} | <span class="mn">${fmt(ord.revenue)}</span></div>`;
     html += '<div id="edit-items">';
     items.forEach((it,i)=>{
       html += `<div class="it-row">
         <div class="nm">${esc(it.name)}</div>
         <input type="number" step="0.01" value="${it.qty}" placeholder="Qty" id="eqty-${i}" oninput="calcEditRow(${i})">
         <input type="number" step="0.01" value="${it.unitSell}" placeholder="Sell" id="esell-${i}" oninput="calcEditRow(${i})">
-        <span class="mn" id="etot-${i}">${£(it.revenue)}</span>
-        <span style="font-size:10px;color:#64748b">Cost:${£(it.unitCost)}</span>
+        <span class="mn" id="etot-${i}">${fmt(it.revenue)}</span>
+        <span style="font-size:10px;color:#64748b">Cost:${fmt(it.unitCost)}</span>
         <input type="hidden" id="erow-${i}" value="${it.rowNum}">
       </div>`;
     });
@@ -484,7 +484,7 @@ function calcEditRow(i) {
   const qty = parseFloat(document.getElementById(`eqty-${i}`)?.value)||0;
   const sell = parseFloat(document.getElementById(`esell-${i}`)?.value)||0;
   const t = document.getElementById(`etot-${i}`);
-  if(t) t.textContent = £(qty*sell);
+  if(t) t.textContent = fmt(qty*sell);
 }
 
 async function saveEdit(orderId, count) {
@@ -498,7 +498,7 @@ async function saveEdit(orderId, count) {
   showMsg('edit-msg','Saving...','info');
   try {
     const r = await post(`/orders/${orderId}/update`, {updates});
-    showMsg('edit-msg',`✓ Saved — Rev: ${£(r.totRev)} | Profit: ${£(r.totProfit)}${r.hasReturn?' (RETURN)':''}`, r.hasReturn?'wn':'ok');
+    showMsg('edit-msg',`✓ Saved — Rev: ${fmt(r.totRev)} | Profit: ${fmt(r.totProfit)}${r.hasReturn?' (RETURN)':''}`, r.hasReturn?'wn':'ok');
     toast('✓ Order updated');
   } catch(e) { showMsg('edit-msg',e.message,'er'); }
 }
@@ -542,7 +542,7 @@ async function loadOrders() {
     if(!orders.length) { document.getElementById('orders-tbl').innerHTML='<div class="card"><div class="ld">No orders</div></div>'; return; }
     const tRev = orders.reduce((s,o)=>s+o.revenue,0);
     const tPro = orders.reduce((s,o)=>s+o.profit,0);
-    let html = `<div class="card" style="font-size:12px;color:#64748b;margin-bottom:6px">${orders.length} orders | Revenue: <b class="mn">${£(tRev)}</b> | Profit: <b class="mn ${cls(tPro)}">${£(tPro)}</b></div>`;
+    let html = `<div class="card" style="font-size:12px;color:#64748b;margin-bottom:6px">${orders.length} orders | Revenue: <b class="mn">${fmt(tRev)}</b> | Profit: <b class="mn ${cls(tPro)}">${fmt(tPro)}</b></div>`;
     html += '<div class="card" style="overflow-x:auto"><table class="ordt"><tr><th>ID</th><th>Date</th><th>Boss</th><th>Customer</th><th>Ref</th><th>Type</th><th>Revenue</th><th>Profit</th><th>Margin</th><th>Week</th><th></th></tr>';
     orders.forEach(o=>{
       html += `<tr>
@@ -552,8 +552,8 @@ async function loadOrders() {
         <td>${esc(o.customer||'')}</td>
         <td style="font-size:11px">${esc(o.ref)}</td>
         <td><span class="bw ${o.type==='Wholesale'?'w':'r'}">${o.type==='Wholesale'?'W':'R'}</span></td>
-        <td class="mn">${£(o.revenue)}</td>
-        <td class="mn ${cls(o.profit)}">${£(o.profit)}</td>
+        <td class="mn">${fmt(o.revenue)}</td>
+        <td class="mn ${cls(o.profit)}">${fmt(o.profit)}</td>
         <td>${esc(o.margin)}</td>
         <td>${o.week||''}</td>
         <td class="act">
@@ -576,7 +576,7 @@ async function viewOrder(orderId) {
     </div>
     <table class="ordt"><tr><th>Product</th><th>Qty</th><th>Sell</th><th>Revenue</th><th>Cost</th><th>Profit</th></tr>`;
   items.forEach(it=>{
-    html += `<tr><td>${esc(it.name)}</td><td>${it.qty}</td><td class="mn">${£(it.unitSell)}</td><td class="mn">${£(it.revenue)}</td><td class="mn">${£(it.unitCost)}</td><td class="mn ${cls(it.profit)}">${£(it.profit)}</td></tr>`;
+    html += `<tr><td>${esc(it.name)}</td><td>${it.qty}</td><td class="mn">${fmt(it.unitSell)}</td><td class="mn">${fmt(it.revenue)}</td><td class="mn">${fmt(it.unitCost)}</td><td class="mn ${cls(it.profit)}">${fmt(it.profit)}</td></tr>`;
   });
   html += '</table></div>';
   const modal = document.createElement('div');
@@ -655,7 +655,7 @@ function renderProdList(prods) {
       <td>${esc(p.name)}</td>
       <td><input type="number" step="0.01" value="${p.sell}" id="psell-${p.row}" style="width:70px;padding:3px 6px;font-size:11px"></td>
       <td><input type="number" step="0.01" value="${p.cost}" id="pcost-${p.row}" style="width:70px;padding:3px 6px;font-size:11px" ${p.cost<=0?'style="border-color:#fca5a5"':''}></td>
-      <td class="mn ${cls(profit)}">${£(profit)}</td><td>${mg}</td>
+      <td class="mn ${cls(profit)}">${fmt(profit)}</td><td>${mg}</td>
       <td><button class="btn btn-xs btn-s" onclick="savePrice(${p.row})">Save</button></td>
     </tr>`;
   });
@@ -676,7 +676,7 @@ function renderMissingCost() {
   let html = `<div class="msg wn" style="display:block">⚠ ${missing.length} products missing cost price</div>`;
   html += '<table class="ordt"><tr><th>Product</th><th>Sell</th><th>Cost</th><th></th></tr>';
   missing.forEach(p=>{
-    html += `<tr><td>${esc(p.name)}</td><td class="mn">${£(p.sell)}</td>
+    html += `<tr><td>${esc(p.name)}</td><td class="mn">${fmt(p.sell)}</td>
       <td><input type="number" step="0.01" placeholder="0.00" id="mc-${p.row}" style="width:80px;padding:3px 6px;font-size:11px"></td>
       <td><button class="btn btn-xs btn-s" onclick="saveMissingCost(${p.row},${p.sell})">Save</button></td></tr>`;
   });
@@ -723,7 +723,7 @@ function sugBulkProd(val) {
   const q = val.toLowerCase();
   const hits = PRODS.filter(p=>p.name.toLowerCase().includes(q)).slice(0,8);
   if(!hits.length){sug.style.display='none';return;}
-  sug.innerHTML = hits.map(p=>`<div class="si" onclick="pickBulkProd('${esc(p.name)}')">${esc(p.name)} <span class="sc">${£(p.cost)}</span></div>`).join('');
+  sug.innerHTML = hits.map(p=>`<div class="si" onclick="pickBulkProd('${esc(p.name)}')">${esc(p.name)} <span class="sc">${fmt(p.cost)}</span></div>`).join('');
   sug.style.display='block';
 }
 function pickBulkProd(name) {
@@ -739,7 +739,7 @@ async function doBulkCost() {
   const filterTo = document.getElementById('bulk-to')?.value;
   if(!productName){showMsg('bulk-msg','Product name required','er');return;}
   if(!newCost||parseFloat(newCost)<=0){showMsg('bulk-msg','Cost must be > 0','er');return;}
-  if(!confirm(`Update cost of "${productName}" to ${£(newCost)} for ALL matching orders?`)) return;
+  if(!confirm(`Update cost of "${productName}" to ${fmt(newCost)} for ALL matching orders?`)) return;
   showMsg('bulk-msg','Updating...','info');
   try {
     const r = await post('/products/bulkCost',{productName,newCost:parseFloat(newCost),filterBoss,filterFrom,filterTo});
@@ -804,11 +804,11 @@ async function genReport() {
     let html=`<div class="card">
       <div style="display:flex;justify-content:space-between;margin-bottom:10px">
         <b>${filtered.length} Orders</b>
-        <span class="mn">${£(tRev)} | Profit: ${£(tPro)}</span>
+        <span class="mn">${fmt(tRev)} | Profit: ${fmt(tPro)}</span>
       </div>
       <table class="ordt"><tr><th>ID</th><th>Date</th><th>Boss</th><th>Customer</th><th>Type</th><th>Revenue</th><th>Profit</th><th>Margin</th></tr>`;
     filtered.forEach(o=>{
-      html+=`<tr><td class="mn" style="font-size:11px">${esc(o.orderId)}</td><td>${esc(o.date)}</td><td>${esc(o.boss)}</td><td>${esc(o.customer||o.ref)}</td><td><span class="bw ${o.type==='Wholesale'?'w':'r'}">${esc(o.type)}</span></td><td class="mn">${£(o.revenue)}</td><td class="mn ${cls(o.profit)}">${£(o.profit)}</td><td>${esc(o.margin)}</td></tr>`;
+      html+=`<tr><td class="mn" style="font-size:11px">${esc(o.orderId)}</td><td>${esc(o.date)}</td><td>${esc(o.boss)}</td><td>${esc(o.customer||o.ref)}</td><td><span class="bw ${o.type==='Wholesale'?'w':'r'}">${esc(o.type)}</span></td><td class="mn">${fmt(o.revenue)}</td><td class="mn ${cls(o.profit)}">${fmt(o.profit)}</td><td>${esc(o.margin)}</td></tr>`;
     });
     html+='</table></div>';
     document.getElementById('rep-out').innerHTML=html;
@@ -837,7 +837,7 @@ async function genStock() {
     const sorted = Object.values(allItems).sort((a,b)=>b.qty-a.qty);
     let html=`<div class="card"><div class="section-hdr">Stock Usage</div><table class="ordt"><tr><th>Product</th><th>Qty Sold</th><th>Revenue</th><th>Profit</th></tr>`;
     sorted.forEach(p=>{
-      html+=`<tr><td>${esc(p.name)}</td><td><b>${p.qty}</b></td><td class="mn">${£(p.rev)}</td><td class="mn ${cls(p.profit)}">${£(p.profit)}</td></tr>`;
+      html+=`<tr><td>${esc(p.name)}</td><td><b>${p.qty}</b></td><td class="mn">${fmt(p.rev)}</td><td class="mn ${cls(p.profit)}">${fmt(p.profit)}</td></tr>`;
     });
     html+='</table></div>';
     document.getElementById('rep-out').innerHTML=html;
@@ -977,10 +977,10 @@ async function loadExpenses() {
     if(to) url+=`dt=${to}`;
     const exps=await get(url);
     const total=exps.reduce((s,e)=>s+e.amount,0);
-    let html=`<div class="card"><div style="font-size:12px;color:#64748b;margin-bottom:8px">${exps.length} expenses | Total: <b class="mn neg">-${£(total)}</b></div>
+    let html=`<div class="card"><div style="font-size:12px;color:#64748b;margin-bottom:8px">${exps.length} expenses | Total: <b class="mn neg">-${fmt(total)}</b></div>
       <table class="ordt"><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Boss</th><th></th></tr>`;
     exps.forEach(e=>{
-      html+=`<tr><td>${esc(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.description)}</td><td class="mn neg">-${£(e.amount)}</td><td>${esc(e.boss)}</td>
+      html+=`<tr><td>${esc(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.description)}</td><td class="mn neg">-${fmt(e.amount)}</td><td>${esc(e.boss)}</td>
         <td><button class="btn btn-xs btn-o" onclick="editExpense('${esc(e.id)}')">Edit</button> <button class="btn btn-xs btn-r" onclick="delExpense('${esc(e.id)}')">Del</button></td></tr>`;
     });
     html+='</table></div>';
