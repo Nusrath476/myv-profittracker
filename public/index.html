@@ -80,6 +80,11 @@ table.sm-tbl td{padding:6px 10px;border-bottom:1px solid #f8fafc}
 .stat-card .l{font-size:10px;color:#64748b;text-transform:uppercase;margin-top:2px}
 .wk-pill{display:inline-block;background:#e0e7ff;color:#4338ca;border-radius:12px;padding:2px 8px;font-size:11px;font-weight:700;margin-right:4px}
 .ordt .act{white-space:nowrap}
+.rpt-section-hdr{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#475569;margin:14px 0 4px;border-bottom:2px solid #0f172a;padding-bottom:4px}
+.rpt-tbl{width:100%;border-collapse:collapse;margin-bottom:4px}
+.rpt-tbl th{background:#0f172a;color:#fff;padding:8px 12px;text-align:left;font-size:11px;font-weight:700}
+.rpt-tbl td{padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:12px}
+.rpt-tbl tr:hover td{background:#fafafa}
 .section-hdr:first-child{margin-top:0}
 @media(max-width:600px){
   .g4{grid-template-columns:1fr 1fr}
@@ -766,10 +771,17 @@ pages.reports = async function() {
   body.innerHTML = `
     <div class="card">
       <div class="tabs">
-        <button class="tab on" onclick="switchRepTab('sales',this)">Sales</button>
+        <button class="tab on" onclick="switchRepTab('week',this)">📊 Week Report</button>
+        <button class="tab" onclick="switchRepTab('sales',this)">Sales</button>
         <button class="tab" onclick="switchRepTab('stock',this)">Stock Usage</button>
       </div>
-      <div id="rep-sales">
+      <div id="rep-week">
+        <div class="g2">
+          <div class="f"><label>Week Number</label><input type="number" id="rw-week" min="1" placeholder="e.g. 47" oninput="genWeekReport()"></div>
+          <div class="f"><label>Boss (optional)</label><select id="rw-boss" onchange="genWeekReport()"><option value="">All Bosses</option>${FD.bosses.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select></div>
+        </div>
+      </div>
+      <div id="rep-sales" style="display:none">
         <div class="g3">
           <div class="f"><label>Boss</label><select id="r-boss"><option value="">All</option>${FD.bosses.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select></div>
           <div class="f"><label>From</label><input type="date" id="r-from"></div>
@@ -786,13 +798,112 @@ pages.reports = async function() {
       </div>
     </div>
     <div id="rep-out"></div>`;
+  genWeekReport();
 };
 
 function switchRepTab(tab, el) {
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
   el.classList.add('on');
+  document.getElementById('rep-week').style.display = tab==='week'?'block':'none';
   document.getElementById('rep-sales').style.display = tab==='sales'?'block':'none';
   document.getElementById('rep-stock').style.display = tab==='stock'?'block':'none';
+  if(tab==='week') genWeekReport();
+}
+
+async function genWeekReport() {
+  const weekInput = document.getElementById('rw-week')?.value;
+  const boss = document.getElementById('rw-boss')?.value||'';
+  const out = document.getElementById('rep-out');
+  out.innerHTML = '<div class="ld">Loading...</div>';
+  try {
+    // Load all orders, filter by boss
+    let url = '/orders?';
+    if(boss) url += `boss=${encodeURIComponent(boss)}&`;
+    const allOrders = await get(url);
+    // Filter by week if specified
+    const orders = weekInput ? allOrders.filter(o=>String(o.week)===String(weekInput)) : allOrders;
+    if(!orders.length) { out.innerHTML='<div class="card"><div class="ld">No orders found for this week</div></div>'; return; }
+
+    // Totals
+    const tRev = orders.reduce((s,o)=>s+o.revenue,0);
+    const tCost = orders.reduce((s,o)=>s+(o.revenue-o.profit),0);
+    const tProfit = orders.reduce((s,o)=>s+o.profit,0);
+    const tMargin = tRev>0?((tProfit/tRev)*100).toFixed(2)+'%':'0%';
+    const now = new Date();
+    const dateStr = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+    // Weekly trend (group by week)
+    const weekMap = {};
+    orders.forEach(o=>{
+      const w = o.week||'Unknown';
+      if(!weekMap[w]) weekMap[w]={week:w,rev:0,cost:0,profit:0,orders:0};
+      weekMap[w].rev+=o.revenue; weekMap[w].cost+=(o.revenue-o.profit); weekMap[w].profit+=o.profit; weekMap[w].orders++;
+    });
+    const weeks = Object.values(weekMap).sort((a,b)=>{
+      const na=parseInt(String(a.week).replace(/\D/g,'')), nb=parseInt(String(b.week).replace(/\D/g,''));
+      return na-nb;
+    });
+
+    // By boss
+    const bossMap = {};
+    orders.forEach(o=>{
+      const b=o.boss||'Unknown';
+      if(!bossMap[b]) bossMap[b]={boss:b,rev:0,profit:0,orders:0};
+      bossMap[b].rev+=o.revenue; bossMap[b].profit+=o.profit; bossMap[b].orders++;
+    });
+    const bosses = Object.values(bossMap).sort((a,b)=>b.rev-a.rev);
+
+    // Build report HTML
+    const rpt = `
+    <div class="card" id="week-rpt">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px">
+        <div style="font-size:15px;font-weight:800">📊 DASHBOARD${weekInput?' — W'+weekInput:''} &nbsp;<span style="font-size:12px;font-weight:400;color:#64748b">${dateStr}</span></div>
+        <button class="btn btn-g btn-sm" onclick="printWeekReport()">🖨 Print / Save PDF</button>
+      </div>
+
+      <div class="rpt-section-hdr">SUMMARY</div>
+      <table class="rpt-tbl">
+        <tr><th>Revenue</th><th>Cost</th><th>Profit</th><th>Margin</th><th>Orders</th></tr>
+        <tr><td class="mn">${fmt(tRev)}</td><td class="mn neg">-${fmt(tCost)}</td><td class="mn pos">${fmt(tProfit)}</td><td>${tMargin}</td><td>${orders.length}</td></tr>
+      </table>
+
+      ${weeks.length>1?`
+      <div class="rpt-section-hdr" style="margin-top:16px">WEEKLY TREND</div>
+      <table class="rpt-tbl">
+        <tr><th>Week</th><th>Revenue</th><th>Cost</th><th>Profit</th><th>Margin</th><th>Orders</th></tr>
+        ${weeks.map(w=>{const mg=w.rev>0?((w.profit/w.rev)*100).toFixed(2)+'%':'0%';return`<tr><td><span class="wk-pill">${esc(String(w.week))}</span></td><td class="mn">${fmt(w.rev)}</td><td class="mn neg">-${fmt(w.cost)}</td><td class="mn pos">${fmt(w.profit)}</td><td>${mg}</td><td>${w.orders}</td></tr>`;}).join('')}
+      </table>`:''}
+
+      <div class="rpt-section-hdr" style="margin-top:16px">BY BOSS</div>
+      <table class="rpt-tbl">
+        <tr><th>Boss</th><th>Revenue</th><th>Profit</th><th>Margin</th><th>Orders</th></tr>
+        ${bosses.map(b=>{const mg=b.rev>0?((b.profit/b.rev)*100).toFixed(2)+'%':'0%';return`<tr><td><b>${esc(b.boss)}</b></td><td class="mn">${fmt(b.rev)}</td><td class="mn pos">${fmt(b.profit)}</td><td>${mg}</td><td>${b.orders}</td></tr>`;}).join('')}
+      </table>
+    </div>`;
+    out.innerHTML = rpt;
+  } catch(e) { out.innerHTML=`<div class="msg er">${e.message}</div>`; }
+}
+
+function printWeekReport() {
+  const el = document.getElementById('week-rpt');
+  if(!el) return;
+  const w = window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>Week Report</title><style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+    body{padding:20px;font-size:12px;color:#0f172a}
+    .rpt-section-hdr{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#475569;margin:14px 0 4px;border-bottom:2px solid #0f172a;padding-bottom:4px}
+    .rpt-tbl{width:100%;border-collapse:collapse;margin-bottom:4px}
+    .rpt-tbl th{background:#0f172a;color:#fff;padding:7px 10px;text-align:left;font-size:11px}
+    .rpt-tbl td{padding:7px 10px;border-bottom:1px solid #e2e8f0}
+    .mn{font-family:monospace}.pos{color:#15803d}.neg{color:#dc2626}
+    .wk-pill{background:#e0e7ff;color:#4338ca;border-radius:10px;padding:2px 7px;font-size:11px;font-weight:700}
+    h2{margin-bottom:4px;font-size:15px}
+    .sub{font-size:11px;color:#64748b;margin-bottom:16px}
+    @media print{button{display:none}}
+  </style></head><body>${el.innerHTML}</body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(()=>w.print(),400);
 }
 
 async function genReport() {
