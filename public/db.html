@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Database Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:13px;background:#f1f5f9;color:#0f172a;min-height:100vh}
+.nav{display:flex;align-items:center;background:#0f172a;height:44px;padding:0 12px;overflow-x:auto;gap:2px}
+.nav .logo{color:#fff;font-size:13px;font-weight:800;margin-right:10px;white-space:nowrap;text-decoration:none}
+.nav a{color:rgba(255,255,255,.6);text-decoration:none;font-size:11px;font-weight:600;padding:5px 9px;border-radius:5px;white-space:nowrap}
+.nav a.on,.nav a:hover{background:rgba(255,255,255,.15);color:#fff}
+.body{padding:24px;max-width:720px;margin:0 auto}
+.top{display:flex;align-items:center;padding:12px 0 16px;border-bottom:1.5px solid #e2e8f0;margin-bottom:16px}
+.top h1{font-size:18px;font-weight:800}
+.card{background:#fff;border-radius:12px;padding:22px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:16px}
+.hd{font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px}
+.btn{display:inline-block;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:none;margin-right:6px;margin-bottom:4px;transition:opacity .15s}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-p{background:#6366f1;color:#fff}
+.btn-s{background:#22c55e;color:#fff}
+.btn-g{background:#e2e8f0;color:#475569}
+.btn-r{background:#fee2e2;color:#dc2626;border:1px solid #fca5a5}
+.btn-o{background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0}
+.btn-y{background:#fef9c3;color:#854d0e;border:1px solid #fde047}
+input.inp{width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;font-family:monospace;display:block;margin-bottom:10px}
+input.inp:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.info{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px;font-size:12px;color:#1e40af;margin-bottom:14px;line-height:1.6}
+.warn-info{background:#fef9c3;border:1px solid #fde047;border-radius:8px;padding:12px;font-size:12px;color:#854d0e;margin-bottom:14px;line-height:1.6}
+.ok-box{background:#dcfce7;border:1px solid #86efac;border-radius:8px;padding:10px 14px;font-size:12px;color:#15803d;margin:6px 0}
+.err-box{background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;padding:10px 14px;font-size:12px;color:#dc2626;margin:6px 0}
+.warn-box{background:#fef9c3;border:1px solid #fde047;border-radius:8px;padding:10px 14px;font-size:12px;color:#854d0e;margin:6px 0}
+.chip{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;margin:2px}
+.chip-ok{background:#dcfce7;color:#15803d}
+.chip-err{background:#fee2e2;color:#dc2626}
+.chip-warn{background:#fef9c3;color:#854d0e}
+.tbl{width:100%;border-collapse:collapse}
+.tbl td{padding:8px;font-size:12px;border-bottom:1px solid #f1f5f9}
+.tbl td:first-child{color:#64748b;width:170px;font-weight:600}
+.mono{font-family:monospace;font-size:11px;word-break:break-all}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle;flex-shrink:0}
+.flex{display:flex;align-items:center}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #e2e8f0;border-top-color:#6366f1;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.swap-step{background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.swap-step .step-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#6366f1;color:#fff;font-size:11px;font-weight:800;margin-right:8px;flex-shrink:0}
+.swap-step .step-title{font-size:12px;font-weight:700;color:#0f172a}
+.swap-step .step-desc{font-size:11px;color:#64748b;margin-top:4px;margin-left:30px;line-height:1.5}
+.history-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:12px}
+.history-row:last-child{border-bottom:none}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <a href="/" class="logo">&#128202; MYV Sales</a>
+  <a href="/">Dashboard</a>
+  <a href="/orders.html">Orders</a>
+  <a href="/new-order.html">New Order</a>
+  <a href="/costs.html">Cost Prices</a>
+  <a href="/reports.html">Reports</a>
+  <a href="/customers.html">Customers</a>
+  <a href="/bosses.html">Bosses</a>
+  <a href="/db.html" class="on">&#9881; Database</a>
+</div>
+
+<div class="body">
+  <div class="top"><h1>&#128450; Database Manager</h1></div>
+
+  <!-- Current Connection Status -->
+  <div class="card">
+    <div class="hd">Current Connection</div>
+    <div class="flex" style="margin-bottom:12px">
+      <div class="dot" id="dot" style="background:#94a3b8"></div>
+      <span id="connLabel" style="font-size:13px;font-weight:600;color:#64748b">
+        <span class="spinner"></span>Checking...
+      </span>
+    </div>
+    <div id="statusTable" style="display:none">
+      <table class="tbl">
+        <tr><td>Spreadsheet Name</td><td><strong id="stName"></strong></td></tr>
+        <tr><td>Spreadsheet ID</td><td class="mono" id="stId"></td></tr>
+        <tr><td>Open in Sheets</td><td><a id="stUrl" href="#" target="_blank" style="color:#6366f1;font-size:12px">Open &#8599;</a></td></tr>
+        <tr><td>Total Sheets</td><td id="stCount"></td></tr>
+        <tr><td>Missing Sheets</td><td id="stMiss"></td></tr>
+        <tr><td>Last Connected</td><td id="stConn"></td></tr>
+      </table>
+    </div>
+    <div id="valResult" style="margin-top:10px"></div>
+    <div style="margin-top:14px">
+      <button class="btn btn-p" id="btnValidate">&#10003; Validate Sheets</button>
+      <button class="btn btn-r" id="btnDisconnect">&#128465; Disconnect</button>
+    </div>
+  </div>
+
+  <!-- SWAP SHEET — the main feature -->
+  <div class="card">
+    <div class="hd">&#128260; Swap to New Google Sheet</div>
+    <div class="warn-info">
+      <strong>Use this every 4–5 weeks</strong> when you start a new sheet for a new period.<br>
+      Your old data stays safe in the old sheet — this just points the tracker at the new one.
+    </div>
+
+    <div class="swap-step">
+      <div class="flex"><span class="step-num">1</span><span class="step-title">Create your new Google Sheet</span></div>
+      <div class="step-desc">Open Google Sheets → New spreadsheet. Share it with your service account email (Editor access).</div>
+    </div>
+    <div class="swap-step">
+      <div class="flex"><span class="step-num">2</span><span class="step-title">Paste the URL or ID below</span></div>
+      <div class="step-desc">Copy the full URL from your browser or just the spreadsheet ID from the URL.</div>
+    </div>
+    <div class="swap-step">
+      <div class="flex"><span class="step-num">3</span><span class="step-title">Click Test, then Save &amp; Switch</span></div>
+      <div class="step-desc">Test confirms access. Save &amp; Switch connects and auto-builds all required sheets.</div>
+    </div>
+
+    <div style="margin-top:16px">
+      <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:5px">NEW GOOGLE SHEET URL OR ID</label>
+      <input id="newInput" type="text" class="inp" placeholder="https://docs.google.com/spreadsheets/d/YOUR_ID/edit  — or just paste the ID">
+      <button class="btn btn-g" id="btnTest">&#9654; Test Access</button>
+      <button class="btn btn-s" id="btnSwap">&#128260; Save &amp; Switch</button>
+    </div>
+    <div id="testResult" style="font-size:12px;margin-top:10px;min-height:16px"></div>
+  </div>
+
+  <!-- Connect any sheet (first time / manual) -->
+  <div class="card">
+    <div class="hd">Connect a Sheet (First Time)</div>
+    <div class="info">
+      Already have a filled sheet? Paste its URL here to connect directly without rebuilding structure.
+      Use <strong>Repair</strong> after connecting if any sheets are missing.
+    </div>
+    <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:5px">GOOGLE SHEET URL OR ID</label>
+    <input id="connectInput" type="text" class="inp" placeholder="Paste Google Sheet URL or Spreadsheet ID...">
+    <button class="btn btn-p" id="btnConnect">&#128190; Connect</button>
+    <button class="btn btn-o" id="btnRepair">&#128295; Repair Missing Sheets</button>
+    <div id="connectResult" style="font-size:12px;margin-top:8px;min-height:16px"></div>
+  </div>
+
+  <!-- Create fresh DB structure -->
+  <div class="card">
+    <div class="hd">Build Database Structure</div>
+    <div class="info">
+      <strong>New blank sheet connected?</strong> Click below to auto-create all required sheets with correct headers, column widths, and dropdowns. Safe on existing sheets — only adds what's missing.
+    </div>
+    <button class="btn btn-p" id="btnCreate">&#128296; Build All Sheets</button>
+    <div id="createResult" style="margin-top:10px;min-height:16px"></div>
+  </div>
+
+  <!-- Sheet swap history -->
+  <div class="card" id="historyCard" style="display:none">
+    <div class="hd">Recent Sheet History</div>
+    <div id="historyList"></div>
+  </div>
+
+  <div id="saveMsg" style="font-size:13px;font-weight:600;min-height:18px;text-align:center;padding:4px 0"></div>
+</div>
+
+<script>
+const API = '';  // same origin
+
+function ge(id){ return document.getElementById(id); }
+function fmtDate(s){ if(!s) return 'Never'; try{ return new Date(s).toLocaleString('en-GB'); }catch(e){ return s; } }
+function chip(t,cls){ return '<span class="chip '+cls+'">'+t+'</span>'; }
+function setMsg(id, t, color){ var e=ge(id); if(e){ e.textContent=t; e.style.color=color||'#64748b'; } }
+
+// ── History stored in localStorage ──
+function getHistory(){ try{ return JSON.parse(localStorage.getItem('db_history')||'[]'); }catch(e){ return []; } }
+function addHistory(id, name){
+  var h = getHistory().filter(function(x){ return x.id !== id; });
+  h.unshift({ id: id, name: name, date: new Date().toISOString() });
+  if(h.length > 10) h = h.slice(0, 10);
+  try{ localStorage.setItem('db_history', JSON.stringify(h)); }catch(e){}
+  renderHistory();
+}
+function renderHistory(){
+  var h = getHistory();
+  if(!h.length){ ge('historyCard').style.display='none'; return; }
+  ge('historyCard').style.display='block';
+  ge('historyList').innerHTML = h.map(function(x){
+    return '<div class="history-row">'
+      +'<div><strong>'+x.name+'</strong><div class="mono" style="color:#94a3b8;margin-top:2px">'+x.id+'</div></div>'
+      +'<div style="text-align:right;color:#94a3b8;font-size:11px">'+fmtDate(x.date)+'<br>'
+      +'<a href="#" onclick="quickConnect(\''+x.id+'\');return false;" style="color:#6366f1;font-weight:700">Reconnect</a></div>'
+      +'</div>';
+  }).join('');
+}
+
+function quickConnect(id){
+  ge('connectInput').value = id;
+  ge('connectInput').scrollIntoView({behavior:'smooth'});
+}
+
+// ── Load Status ──
+var statusReq = 0;
+function loadStatus(){
+  var req = ++statusReq;
+  ge('connLabel').innerHTML = '<span class="spinner"></span>Checking...';
+  ge('connLabel').style.color = '#64748b';
+  ge('dot').style.background = '#94a3b8';
+
+  fetch(API+'/api/db/status')
+    .then(function(r){ return r.json(); })
+    .then(function(r){
+      if(req !== statusReq) return;
+      if(r.connected){
+        ge('dot').style.background = '#22c55e';
+        ge('connLabel').textContent = '✓ Connected: '+r.name;
+        ge('connLabel').style.color = '#15803d';
+        ge('statusTable').style.display = 'block';
+        ge('stName').textContent = r.name;
+        ge('stId').textContent = r.id;
+        ge('stUrl').href = 'https://docs.google.com/spreadsheets/d/'+r.id+'/edit';
+        ge('stCount').textContent = (r.sheetCount||0)+' sheets';
+        ge('stConn').textContent = fmtDate(r.lastConn);
+        var miss = r.missing||[];
+        ge('stMiss').innerHTML = miss.length ? miss.map(function(s){ return chip(s,'chip-err'); }).join('') : chip('All present','chip-ok');
+      } else {
+        ge('dot').style.background = r.error ? '#ef4444' : '#94a3b8';
+        ge('connLabel').textContent = r.error ? 'Error: '+r.error : 'No sheet connected';
+        ge('connLabel').style.color = r.error ? '#dc2626' : '#64748b';
+        ge('statusTable').style.display = 'none';
+      }
+    })
+    .catch(function(e){
+      if(req !== statusReq) return;
+      ge('connLabel').textContent = 'Cannot reach server';
+      ge('connLabel').style.color = '#dc2626';
+    });
+}
+loadStatus();
+renderHistory();
+
+// ── Validate ──
+ge('btnValidate').addEventListener('click', function(){
+  ge('valResult').innerHTML = '<em style="color:#64748b">Validating...</em>';
+  fetch(API+'/api/db/status')
+    .then(function(r){ return r.json(); })
+    .then(function(r){
+      var missing = r.missing||[];
+      if(!r.connected){ ge('valResult').innerHTML='<div class="err-box">Not connected to any sheet.</div>'; return; }
+      if(!missing.length){ ge('valResult').innerHTML='<div class="ok-box">✓ All sheets present and connected.</div>'; }
+      else{ ge('valResult').innerHTML='<div class="err-box"><strong>Missing sheets:</strong> '+missing.join(', ')+'<br>Use "Repair Missing Sheets" to fix.</div>'; }
+    })
+    .catch(function(){ ge('valResult').innerHTML='<div class="err-box">Server error</div>'; });
+});
+
+// ── Disconnect ──
+ge('btnDisconnect').addEventListener('click', function(){
+  if(!confirm('Disconnect current sheet? Your spreadsheet data will NOT be deleted.')) return;
+  fetch(API+'/api/db/disconnect', { method:'POST' })
+    .then(function(r){ return r.json(); })
+    .then(function(r){
+      if(r.ok){ setMsg('saveMsg','Disconnected. Data in Google Sheets is safe.','#15803d'); loadStatus(); }
+      else{ setMsg('saveMsg','Failed: '+(r.error||'unknown'),'#dc2626'); }
+    });
+});
+
+// ── Test (swap flow) ──
+ge('btnTest').addEventListener('click', function(){
+  var v = ge('newInput').value.trim();
+  if(!v){ setMsg('testResult','Paste a URL or ID first.','#dc2626'); return; }
+  ge('btnTest').disabled = true;
+  setMsg('testResult','Testing access...','#64748b');
+  fetch(API+'/api/db/connect', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ input: v, testOnly: true })
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(r){
+    ge('btnTest').disabled = false;
+    if(r.ok || r.name){
+      var msg = '✓ Access confirmed: "'+r.name+'"';
+      if(r.sheetCount) msg += ' ('+r.sheetCount+' sheets)';
+      if(r.missing && r.missing.length) msg += ' — Missing: '+r.missing.join(', ');
+      setMsg('testResult', msg, '#15803d');
+    } else {
+      setMsg('testResult','✗ Failed: '+(r.error||'Could not access this sheet'),'#dc2626');
+    }
+  })
+  .catch(function(){ ge('btnTest').disabled=false; setMsg('testResult','Server error','#dc2626'); });
+});
+
+// ── Save & Switch (swap flow) ──
+ge('btnSwap').addEventListener('click', function(){
+  var v = ge('newInput').value.trim();
+  if(!v){ setMsg('testResult','Paste a URL or ID first.','#dc2626'); return; }
+  if(!confirm('Switch to this new Google Sheet? The tracker will immediately use it for all new data.')) return;
+  ge('btnSwap').disabled = true;
+  setMsg('testResult','Connecting and building sheets...','#64748b');
+
+  fetch(API+'/api/db/connect', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ input: v })
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(r){
+    if(!r.ok){ ge('btnSwap').disabled=false; setMsg('testResult','✗ Failed: '+(r.error||'unknown'),'#dc2626'); return; }
+    var sheetId = r.id, sheetName = r.name||'New Sheet';
+    // Auto-build structure on the new sheet
+    return fetch(API+'/api/db/setup', { method:'POST' })
+      .then(function(r2){ return r2.json(); })
+      .then(function(s){
+        ge('btnSwap').disabled = false;
+        ge('newInput').value = '';
+        addHistory(sheetId, sheetName);
+        var html = '<div class="ok-box">✓ Switched to <strong>"'+sheetName+'"</strong> successfully!';
+        if(s.created && s.created.length) html += '<br>Sheets built: '+s.created.join(', ');
+        if(s.skipped && s.skipped.length) html += '<br>Already existed: '+s.skipped.join(', ');
+        html += '</div>';
+        ge('testResult').innerHTML = html;
+        loadStatus();
+      });
+  })
+  .catch(function(){ ge('btnSwap').disabled=false; setMsg('testResult','Server error','#dc2626'); });
+});
+
+// ── Connect (manual) ──
+ge('btnConnect').addEventListener('click', function(){
+  var v = ge('connectInput').value.trim();
+  if(!v){ setMsg('connectResult','Enter a URL or ID first.','#dc2626'); return; }
+  ge('btnConnect').disabled = true;
+  setMsg('connectResult','Connecting...','#64748b');
+  fetch(API+'/api/db/connect', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ input: v })
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(r){
+    ge('btnConnect').disabled = false;
+    if(r.ok){
+      setMsg('connectResult','✓ Connected: '+(r.name||r.id),'#15803d');
+      if(r.name) addHistory(r.id||'', r.name);
+      loadStatus();
+    } else {
+      setMsg('connectResult','✗ Failed: '+(r.error||'unknown'),'#dc2626');
+    }
+  })
+  .catch(function(){ ge('btnConnect').disabled=false; setMsg('connectResult','Server error','#dc2626'); });
+});
+
+// ── Repair ──
+ge('btnRepair').addEventListener('click', function(){
+  if(!confirm('Add any missing sheets? All existing data is safe.')) return;
+  ge('btnRepair').disabled = true;
+  setMsg('connectResult','Repairing...','#64748b');
+  fetch(API+'/api/db/setup', { method:'POST' })
+    .then(function(r){ return r.json(); })
+    .then(function(r){ ge('btnRepair').disabled=false; showSetup(r,'connectResult'); loadStatus(); })
+    .catch(function(){ ge('btnRepair').disabled=false; setMsg('connectResult','Server error','#dc2626'); });
+});
+
+// ── Build All Sheets ──
+ge('btnCreate').addEventListener('click', function(){
+  if(!confirm('Build all required sheets in the connected spreadsheet? Existing data is safe.')) return;
+  ge('btnCreate').disabled = true;
+  ge('btnCreate').textContent = 'Building...';
+  setMsg('createResult','Building database structure...','#64748b');
+  fetch(API+'/api/db/setup', { method:'POST' })
+    .then(function(r){ return r.json(); })
+    .then(function(r){
+      ge('btnCreate').disabled = false;
+      ge('btnCreate').textContent = 'Build All Sheets';
+      showSetup(r,'createResult');
+      loadStatus();
+    })
+    .catch(function(){
+      ge('btnCreate').disabled = false;
+      ge('btnCreate').textContent = 'Build All Sheets';
+      setMsg('createResult','Server error','#dc2626');
+    });
+});
+
+function showSetup(r, targetId){
+  var html = '';
+  if(r.created && r.created.length) html += '<div class="ok-box"><strong>Created:</strong> '+r.created.join(', ')+'</div>';
+  if(r.skipped && r.skipped.length) html += '<div class="warn-box"><strong>Already existed:</strong> '+r.skipped.join(', ')+'</div>';
+  if(r.errors && r.errors.length) html += '<div class="err-box"><strong>Errors:</strong> '+r.errors.join(', ')+'</div>';
+  if(!html) html = '<div class="ok-box">✓ Complete. All sheets are ready.</div>';
+  ge(targetId).innerHTML = html;
+}
+</script>
+</body>
+</html>

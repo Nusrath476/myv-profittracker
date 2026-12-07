@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MYV Profit Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:13px;background:#f1f5f9;color:#0f172a}
+.app{display:flex;flex-direction:column;height:100vh}
+.top{flex-shrink:0;background:linear-gradient(135deg,#0f172a,#1e3a5f);color:#fff;padding:0 16px;height:50px;display:flex;align-items:center;gap:8px;overflow-x:auto}
+.top h1{font-size:14px;font-weight:800;flex-shrink:0;margin-right:6px}
+.top a{color:rgba(255,255,255,.65);text-decoration:none;font-size:11px;font-weight:700;padding:5px 9px;border-radius:5px;white-space:nowrap;cursor:pointer}
+.top a.on,.top a:hover{background:rgba(255,255,255,.15);color:#fff}
+.body{flex:1;overflow-y:auto;padding:12px 14px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+.f{margin-bottom:8px}
+.f label,.lbl{display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;text-transform:uppercase}
+input,select,textarea{width:100%;padding:7px 10px;border:1.5px solid #e2e8f0;border-radius:7px;font-size:12px;color:#0f172a;background:#fff;font-family:Arial,sans-serif}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#6366f1}
+textarea{resize:vertical;font-size:11px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;font-size:12px;font-weight:700;border:none;border-radius:7px;cursor:pointer;font-family:Arial,sans-serif;gap:4px}
+.btn-full{width:100%}.btn-sm{padding:5px 10px;font-size:11px}.btn-xs{padding:3px 8px;font-size:10px}
+.btn-p{background:#4f46e5;color:#fff}.btn-s{background:#16a34a;color:#fff}
+.btn-r{background:#ef4444;color:#fff}.btn-g{background:#f1f5f9;border:1px solid #e2e8f0;color:#374151}
+.btn-o{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+.btn-y{background:#fef9c3;color:#854d0e;border:1px solid #fde047}
+.msg{padding:8px 12px;border-radius:7px;font-size:12px;margin:6px 0;font-weight:500;display:none}
+.msg.ok{background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;display:block}
+.msg.er{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;display:block}
+.msg.wn{background:#fffbeb;color:#92400e;border:1px solid #fde68a;display:block}
+.msg.info{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;display:block}
+.sug{border:1.5px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;background:#fff;max-height:180px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.1);display:none;position:absolute;width:100%;z-index:200;left:0;top:100%}
+.si{padding:7px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;gap:8px}
+.si:hover,.si.hl{background:#eff6ff}
+.sn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp{font-family:monospace;color:#2563eb;font-weight:600;font-size:11px}
+.sc{font-family:monospace;color:#d97706;font-size:11px}
+.rel{position:relative}
+.tabs{display:flex;background:#f1f5f9;border-radius:8px;padding:3px;margin-bottom:10px;gap:2px}
+.tab{flex:1;padding:7px;font-size:12px;font-weight:600;border:none;border-radius:6px;cursor:pointer;background:transparent;color:#64748b;font-family:Arial,sans-serif}
+.tab.on{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.tt{display:grid;grid-template-columns:1fr 1fr;border:2px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:8px}
+.tb{padding:9px;font-size:13px;font-weight:700;border:none;cursor:pointer;background:#f8fafc;color:#94a3b8;font-family:Arial,sans-serif}
+.tb.won{background:#dcfce7;color:#15803d}.tb.ron{background:#dbeafe;color:#1d4ed8}
+.pos{color:#15803d}.neg{color:#dc2626}
+.bw{display:inline-flex;padding:2px 7px;border-radius:12px;font-size:11px;font-weight:700}
+.bw.w{background:#dcfce7;color:#15803d}.bw.r{background:#dbeafe;color:#1d4ed8}
+.mn{font-family:monospace}
+.ordt{width:100%;border-collapse:collapse;font-size:12px}
+.ordt th{padding:8px 10px;text-align:left;background:#0f172a;color:#fff;font-size:11px;font-weight:600;white-space:nowrap}
+.ordt td{padding:8px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.ordt tr:hover td{background:#fafafa}
+.ordt .act{display:flex;gap:4px;flex-wrap:wrap}
+.sm-stat{text-align:center;padding:12px 8px}
+.sm-stat .val{font-size:18px;font-weight:800;line-height:1}
+.sm-stat .lbl{font-size:10px;color:#64748b;text-transform:uppercase;margin-top:3px}
+.ld{text-align:center;padding:24px;color:#94a3b8;font-size:13px}
+.it-row{background:#f8fafc;border-radius:8px;padding:10px;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.it-row .nm{flex:2;min-width:140px;font-weight:600;font-size:12px}
+.it-row .cost-warn{font-size:10px;color:#dc2626;font-weight:700}
+.it-row .cost-ok{font-size:10px;color:#15803d}
+.it-row input{flex:1;min-width:60px;padding:5px 7px;font-size:11px}
+.it-row .del{flex-shrink:0;background:none;border:none;cursor:pointer;color:#dc2626;font-size:16px;padding:2px 6px}
+.bar-wrap{display:flex;align-items:center;gap:8px;margin:3px 0}
+.bar-bg{flex:1;background:#f1f5f9;border-radius:4px;height:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;background:#4f46e5}
+.section-hdr{font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin:12px 0 6px}
+table.sm-tbl{width:100%;border-collapse:collapse;font-size:12px}
+table.sm-tbl th{background:#f8fafc;padding:6px 10px;text-align:left;font-size:11px;color:#64748b;font-weight:700;border-bottom:1px solid #e2e8f0}
+table.sm-tbl td{padding:6px 10px;border-bottom:1px solid #f8fafc}
+.pager{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#64748b}
+#toast{position:fixed;bottom:20px;right:20px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;font-size:12px;font-weight:600;z-index:9999;display:none;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.page{display:none}.page.active{display:block}
+.stat-card{text-align:center;padding:12px}
+.stat-card .v{font-size:22px;font-weight:800;line-height:1.1}
+.stat-card .l{font-size:10px;color:#64748b;text-transform:uppercase;margin-top:2px}
+.wk-pill{display:inline-block;background:#e0e7ff;color:#4338ca;border-radius:12px;padding:2px 8px;font-size:11px;font-weight:700;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top">
+  <h1>📊 MYV</h1>
+  <a onclick="nav('dash')" id="n-dash">Dashboard</a>
+  <a onclick="nav('order')" id="n-order">New Order</a>
+  <a onclick="nav('orders')" id="n-orders">Orders</a>
+  <a onclick="nav('return')" id="n-return">Return</a>
+  <a onclick="nav('costs')" id="n-costs">Cost Prices</a>
+  <a onclick="nav('reports')" id="n-reports">Reports</a>
+  <a onclick="nav('customers')" id="n-customers">Customers</a>
+  <a onclick="nav('bosses')" id="n-bosses">Bosses</a>
+  <a onclick="nav('expenses')" id="n-expenses">💷 Expenses</a>
+  <a onclick="nav('db')" id="n-db">⚙ DB</a>
+</div>
+<div class="body" id="body">
+  <div class="ld" id="main-loading">Loading...</div>
+</div>
+</div>
+<div id="toast"></div>
+
+<script>
+const BASE = '';
+let FD = {bosses:[], customers:[], week:{currentWeek:1, todayDisplay:'', todayISO:''}};
+let PRODS = [];
+let CUR_PAGE = '';
+
+async function api(method, path, body) {
+  const opts = {method, headers:{'Content-Type':'application/json'}};
+  if(body) opts.body = JSON.stringify(body);
+  const r = await fetch(BASE + '/api' + path, opts);
+  const j = await r.json();
+  if(!r.ok || j.error) throw new Error(j.error || 'Request failed');
+  return j;
+}
+const get = p => api('GET', p);
+const post = (p,b) => api('POST', p, b);
+const del = p => api('DELETE', p);
+
+function toast(msg, dur=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._t); t._t = setTimeout(()=>t.style.display='none', dur);
+}
+
+function £(n) { return '£' + Math.abs(parseFloat(n)||0).toFixed(2); }
+function pct(p,r) { return r?((p/r)*100).toFixed(1)+'%':'0%'; }
+function cls(n) { return n>=0?'pos':'neg'; }
+function esc(s) { const d=document.createElement('div');d.textContent=s;return d.innerHTML; }
+
+function nav(page) {
+  CUR_PAGE = page;
+  document.querySelectorAll('.top a').forEach(a=>a.classList.remove('on'));
+  const na = document.getElementById('n-'+page);
+  if(na) na.classList.add('on');
+  document.getElementById('body').innerHTML = '<div class="ld">Loading...</div>';
+  pages[page]();
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────────
+const pages = {};
+pages.dash = async function() {
+  const body = document.getElementById('body');
+  body.innerHTML = `
+    <div class="card">
+      <div class="g2" style="margin-bottom:8px">
+        <div><select id="dash-period" onchange="dashLoad()">
+          <option value="all">All Time</option>
+          <option value="today">Today</option>
+          <option value="yesterday">Yesterday</option>
+          <option value="week">This Week</option>
+          <option value="month">This Month</option>
+          <option value="lastmonth">Last Month</option>
+          <option value="custom">Custom</option>
+        </select></div>
+        <div id="dash-custom" style="display:none;display:flex;gap:6px">
+          <input type="date" id="dash-df" oninput="dashLoad()">
+          <input type="date" id="dash-dt" oninput="dashLoad()">
+        </div>
+      </div>
+      <div id="dash-stats"></div>
+    </div>
+    <div id="dash-content"></div>`;
+  dashLoad();
+};
+
+async function dashLoad() {
+  const period = document.getElementById('dash-period').value;
+  const cust = document.getElementById('dash-custom');
+  if(cust) cust.style.display = period==='custom'?'flex':'none';
+  const df = document.getElementById('dash-df')?.value||'';
+  const dt = document.getElementById('dash-dt')?.value||'';
+  document.getElementById('dash-stats').innerHTML = '<div class="ld">Loading analytics...</div>';
+  try {
+    let url = `/analytics?period=${period}`;
+    if(df) url+=`&df=${df}`; if(dt) url+=`&dt=${dt}`;
+    const a = await get(url);
+    const margin = a.totRev>0?((a.totProfit/a.totRev)*100).toFixed(1)+'%':'0%';
+    const nMargin = a.totRev>0?((a.netProfit/a.totRev)*100).toFixed(1)+'%':'0%';
+    document.getElementById('dash-stats').innerHTML = `
+      <div class="g4">
+        <div class="stat-card"><div class="v">${£(a.totRev)}</div><div class="l">Revenue</div></div>
+        <div class="stat-card"><div class="v ${cls(a.totProfit)}">${£(a.totProfit)}</div><div class="l">Profit (${margin})</div></div>
+        <div class="stat-card"><div class="v neg">-${£(a.totExpenses)}</div><div class="l">Expenses</div></div>
+        <div class="stat-card"><div class="v ${cls(a.netProfit)}">${£(a.netProfit)}</div><div class="l">Net (${nMargin})</div></div>
+      </div>
+      <div class="g2" style="margin-top:4px">
+        <div class="stat-card"><div class="v">${a.totalOrders}</div><div class="l">Orders</div></div>
+        <div class="stat-card">
+          <div style="font-size:11px"><span class="pos">W ${£(a.wProfit)}</span> &nbsp; <span class="pos">R ${£(a.rProfit)}</span></div>
+          <div class="l">Wholesale / Retail Profit</div>
+        </div>
+      </div>`;
+
+    let html = '';
+
+    // Boss breakdown
+    if(Object.keys(a.bossMap).length) {
+      html += '<div class="card"><div class="section-hdr">By Boss</div><table class="ordt"><tr><th>Boss</th><th>Revenue</th><th>Profit</th><th>Margin</th><th>Orders</th></tr>';
+      Object.entries(a.bossMap).sort((x,y)=>y[1].profit-x[1].profit).forEach(([b,bm])=>{
+        const mg = bm.rev>0?((bm.profit/bm.rev)*100).toFixed(1)+'%':'0%';
+        html += `<tr><td><b>${esc(b)}</b></td><td class="mn">${£(bm.rev)}</td><td class="mn ${cls(bm.profit)}">${£(bm.profit)}</td><td>${mg}</td><td>${bm.orders}</td></tr>`;
+      });
+      html += '</table></div>';
+    }
+
+    // Weekly trend
+    if(a.weekTrend?.length) {
+      html += '<div class="card"><div class="section-hdr">Weekly Trend</div><table class="ordt"><tr><th>Week</th><th>Revenue</th><th>Cost</th><th>Profit</th><th>Margin</th><th>Orders</th></tr>';
+      a.weekTrend.forEach(w=>{
+        const mg = w.rev>0?((w.profit/w.rev)*100).toFixed(1)+'%':'0%';
+        html += `<tr><td><span class="wk-pill">${esc(w.w||w.week)}</span></td><td class="mn">${£(w.rev)}</td><td class="mn neg">-${£(w.cost)}</td><td class="mn ${cls(w.profit)}">${£(w.profit)}</td><td>${mg}</td><td>${w.orders}</td></tr>`;
+      });
+      html += '</table></div>';
+    }
+
+    // Top products
+    if(a.topProds?.length) {
+      html += '<div class="card"><div class="section-hdr">Top Products</div><table class="ordt"><tr><th>#</th><th>Product</th><th>Qty</th><th>Revenue</th><th>Profit</th><th>Margin</th></tr>';
+      a.topProds.forEach((p,i)=>{
+        const mg = p.rev>0?((p.profit/p.rev)*100).toFixed(1)+'%':'0%';
+        html += `<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${p.qty}</td><td class="mn">${£(p.rev)}</td><td class="mn ${cls(p.profit)}">${£(p.profit)}</td><td>${mg}</td></tr>`;
+      });
+      html += '</table></div>';
+    }
+
+    // Top customers
+    if(a.topCusts?.length) {
+      html += '<div class="card"><div class="section-hdr">Top Customers</div><table class="ordt"><tr><th>Customer</th><th>Revenue</th><th>Profit</th><th>Orders</th></tr>';
+      a.topCusts.forEach(c=>{
+        html += `<tr><td>${esc(c.name)}</td><td class="mn">${£(c.rev)}</td><td class="mn ${cls(c.profit)}">${£(c.profit)}</td><td>${c.orders}</td></tr>`;
+      });
+      html += '</table></div>';
+    }
+
+    document.getElementById('dash-content').innerHTML = html;
+  } catch(e) {
+    document.getElementById('dash-stats').innerHTML = `<div class="msg er">${e.message}</div>`;
+  }
+}
+
+// ── NEW ORDER ────────────────────────────────────────────────────
+pages.order = async function() {
+  await loadFD();
+  const body = document.getElementById('body');
+  body.innerHTML = `
+    <div class="card">
+      <div class="tt" id="type-tog">
+        <button class="tb won" onclick="setType('Wholesale')">📦 WHOLESALE</button>
+        <button class="tb" onclick="setType('Retail')">🛒 RETAIL</button>
+      </div>
+      <input type="hidden" id="ord-type" value="Wholesale">
+      <div class="g2">
+        <div class="f rel">
+          <label>Boss</label>
+          <select id="ord-boss">${FD.bosses.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select>
+        </div>
+        <div class="f rel">
+          <label>Customer</label>
+          <input id="ord-cust" placeholder="Customer name..." autocomplete="off" oninput="sugCust(this.value)">
+          <div class="sug" id="sug-cust"></div>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="f"><label>Date</label><input type="date" id="ord-date" value="${FD.week.todayISO}"></div>
+        <div class="f"><label>Ref</label><input id="ord-ref" placeholder="#12345"></div>
+      </div>
+      <div class="f"><label>Paste Order Text</label>
+        <textarea id="ord-raw" rows="8" placeholder="CUSTOMER NAME - #REF&#10;Product Name (1 x 2.50) = £2.50&#10;..."></textarea>
+      </div>
+      <button class="btn btn-g btn-full" onclick="parseOrder()" style="margin-bottom:8px">🔍 Parse Order</button>
+      <div id="parse-msg"></div>
+    </div>
+    <div id="items-wrap"></div>
+    <div id="order-msg"></div>
+    <button class="btn btn-s btn-full" onclick="submitOrder()" id="save-btn" style="display:none">💾 Save Order</button>`;
+};
+
+function setType(t) {
+  document.getElementById('ord-type').value = t;
+  const btns = document.getElementById('type-tog').querySelectorAll('.tb');
+  btns[0].className = 'tb'+(t==='Wholesale'?' won':'');
+  btns[1].className = 'tb'+(t==='Retail'?' ron':'');
+}
+
+async function parseOrder() {
+  const raw = document.getElementById('ord-raw').value.trim();
+  if(!raw) { showMsg('parse-msg','Paste order text first','er'); return; }
+  showMsg('parse-msg','Parsing...','info');
+  try {
+    const r = await post('/orders/parse', {raw});
+    if(r.customer) document.getElementById('ord-cust').value = r.customer;
+    if(r.ref) document.getElementById('ord-ref').value = r.ref;
+    if(!r.items.length) { showMsg('parse-msg','No items found — check format','wn'); return; }
+    // Load customer prices
+    let cpMap = {};
+    if(r.customer) {
+      try { cpMap = await get(`/customerprices?customer=${encodeURIComponent(r.customer)}`); } catch(e){}
+    }
+    renderItems(r.items, cpMap);
+    showMsg('parse-msg',`✓ ${r.items.length} items parsed`,'ok');
+    document.getElementById('save-btn').style.display = 'block';
+  } catch(e) { showMsg('parse-msg',e.message,'er'); }
+}
+
+function renderItems(items, cpMap={}) {
+  const wrap = document.getElementById('items-wrap');
+  let html = '<div class="card"><div class="section-hdr">Order Items</div>';
+  let tRev = 0;
+  items.forEach((it,i)=>{
+    tRev += it.total||0;
+    const cpKey = it.name.toLowerCase().trim();
+    const cpPrice = cpMap[cpKey] || 0;
+    const useSell = cpPrice > 0 ? cpPrice : it.unitSell;
+    const cost = findCostLocal(it.name);
+    const costTxt = cost>0 ? `<span class="cost-ok">Cost: ${£(cost)}</span>` : `<span class="cost-warn">⚠ NO COST</span>`;
+    html += `<div class="it-row" data-idx="${i}">
+      <div class="nm">${esc(it.name)}${cpPrice>0?'<span class="cost-ok" style="margin-left:4px">★CP</span>':''}</div>
+      <input type="number" step="0.01" value="${it.qty}" placeholder="Qty" oninput="calcRow(${i})" id="qty-${i}" style="max-width:70px">
+      <input type="number" step="0.01" value="${useSell}" placeholder="Sell" oninput="calcRow(${i})" id="sell-${i}" style="max-width:80px">
+      <span class="mn" id="tot-${i}">${£(it.total)}</span>
+      ${costTxt}
+      <button class="del" onclick="removeItem(${i})">✕</button>
+    </div>`;
+  });
+  html += `<div style="text-align:right;font-weight:800;font-size:14px;margin-top:8px">Total: <span id="grand-tot">${£(tRev)}</span></div>`;
+  html += '</div>';
+  wrap.innerHTML = html;
+  wrap._items = items;
+}
+
+function findCostLocal(name) {
+  const k = name.toLowerCase().trim();
+  for(const p of PRODS) { if(p.cost>0 && p.name.toLowerCase().trim()===k) return p.cost; }
+  for(const p of PRODS) { if(p.cost>0 && (p.name.toLowerCase().trim().includes(k) || k.includes(p.name.toLowerCase().trim()))) return p.cost; }
+  return 0;
+}
+
+function calcRow(i) {
+  const qty = parseFloat(document.getElementById(`qty-${i}`)?.value)||0;
+  const sell = parseFloat(document.getElementById(`sell-${i}`)?.value)||0;
+  const tot = +(qty*sell).toFixed(2);
+  if(document.getElementById(`tot-${i}`)) document.getElementById(`tot-${i}`).textContent = £(tot);
+  updateGrandTotal();
+}
+
+function updateGrandTotal() {
+  let t = 0;
+  document.querySelectorAll('.it-row').forEach((row,i)=>{
+    const qty = parseFloat(document.getElementById(`qty-${i}`)?.value)||0;
+    const sell = parseFloat(document.getElementById(`sell-${i}`)?.value)||0;
+    t += qty*sell;
+  });
+  const gt = document.getElementById('grand-tot');
+  if(gt) gt.textContent = £(t);
+}
+
+function removeItem(idx) {
+  const row = document.querySelector(`.it-row[data-idx="${idx}"]`);
+  if(row) { row.remove(); updateGrandTotal(); }
+}
+
+async function submitOrder() {
+  const boss = document.getElementById('ord-boss')?.value;
+  const customer = document.getElementById('ord-cust')?.value?.trim();
+  const ref = document.getElementById('ord-ref')?.value?.trim();
+  const date = document.getElementById('ord-date')?.value;
+  const type = document.getElementById('ord-type')?.value;
+
+  if(!customer) { showMsg('order-msg','Customer required','er'); return; }
+
+  // Gather items
+  const items = [];
+  document.querySelectorAll('.it-row').forEach((row,i)=>{
+    const idx = parseInt(row.dataset.idx);
+    const name = row.querySelector('.nm').textContent.replace('★CP','').trim();
+    const qty = parseFloat(document.getElementById(`qty-${i}`)?.value)||0;
+    const sell = parseFloat(document.getElementById(`sell-${i}`)?.value)||0;
+    const total = +(qty*sell).toFixed(2);
+    if(qty>0) items.push({name,qty,unitSell:sell,total,unitCost:0});
+  });
+
+  if(!items.length) { showMsg('order-msg','No items','er'); return; }
+
+  // Check duplicate
+  try {
+    const dup = await post('/orders/checkDuplicate', {boss,customer,ref});
+    if(dup.isDuplicate) {
+      if(!confirm(`Duplicate! Order ${dup.existingId} from ${dup.existingDate} exists. Save anyway?`)) return;
+    }
+  } catch(e){}
+
+  showMsg('order-msg','Saving...','info');
+  document.getElementById('save-btn').disabled = true;
+  try {
+    const ws = FD.week;
+    const r = await post('/orders/save', {boss, customer, ref, date, type, items, week: ws.currentWeek});
+    let msg = `✓ ${r.orderId} saved — Rev: ${£(r.revenue)} | Profit: ${£(r.profit)}`;
+    if(r.missing?.length) msg += ` ⚠ No cost: ${r.missing.join(', ')}`;
+    showMsg('order-msg', msg, r.missing?.length?'wn':'ok');
+    toast(`✓ ${r.orderId} saved`);
+    setTimeout(()=>nav('orders'),2000);
+  } catch(e) {
+    showMsg('order-msg', e.message, 'er');
+    document.getElementById('save-btn').disabled = false;
+  }
+}
+
+// ── RETURN ORDER ─────────────────────────────────────────────────
+pages.return = async function() {
+  await loadFD();
+  const body = document.getElementById('body');
+  body.innerHTML = `
+    <div class="card">
+      <div class="section-hdr">Return / Edit Order</div>
+      <div class="g2">
+        <div class="f"><label>Boss</label>
+          <select id="ret-boss"><option value="">All Bosses</option>${FD.bosses.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select>
+        </div>
+        <div class="f"><label>Search Order</label>
+          <input id="ret-search" placeholder="Customer or ref..." oninput="searchOrders()">
+        </div>
+      </div>
+      <div id="ret-orders" style="max-height:220px;overflow-y:auto"></div>
+    </div>
+    <div id="ret-edit"></div>`;
+  searchOrders();
+};
+
+async function searchOrders() {
+  const q = document.getElementById('ret-search')?.value||'';
+  const boss = document.getElementById('ret-boss')?.value||'';
+  try {
+    let url = '/orders?';
+    if(boss) url+=`boss=${encodeURIComponent(boss)}&`;
+    if(q) url+=`customer=${encodeURIComponent(q)}`;
+    const orders = await get(url);
+    const wrap = document.getElementById('ret-orders');
+    if(!orders.length) { wrap.innerHTML='<div class="ld">No orders found</div>'; return; }
+    wrap.innerHTML = '<table class="ordt"><tr><th>Order</th><th>Date</th><th>Customer</th><th>Revenue</th><th></th></tr>' +
+      orders.slice(0,20).map(o=>`<tr><td class="mn">${esc(o.orderId)}</td><td>${esc(o.date)}</td><td>${esc(o.customer||o.ref)}</td><td class="mn">${£(o.revenue)}</td><td><button class="btn btn-xs btn-o" onclick="loadEdit('${esc(o.orderId)}')">Edit</button></td></tr>`).join('') +
+      '</table>';
+  } catch(e){}
+}
+
+async function loadEdit(orderId) {
+  const wrap = document.getElementById('ret-edit');
+  wrap.innerHTML = '<div class="ld">Loading...</div>';
+  try {
+    const [items, orderInfo] = await Promise.all([
+      get(`/orders/${orderId}/items/edit`),
+      get(`/orders?customer=${encodeURIComponent(orderId)}`)
+    ]);
+    // Get the order header
+    const allOrds = await get('/orders');
+    const ord = allOrds.find(o=>o.orderId===orderId);
+    let html = `<div class="card"><div class="section-hdr">Editing ${orderId}</div>`;
+    if(ord) html += `<div style="font-size:12px;color:#64748b;margin-bottom:8px">${esc(ord.customer)} | ${esc(ord.date)} | ${esc(ord.type)} | <span class="mn">${£(ord.revenue)}</span></div>`;
+    html += '<div id="edit-items">';
+    items.forEach((it,i)=>{
+      html += `<div class="it-row">
+        <div class="nm">${esc(it.name)}</div>
+        <input type="number" step="0.01" value="${it.qty}" placeholder="Qty" id="eqty-${i}" oninput="calcEditRow(${i})">
+        <input type="number" step="0.01" value="${it.unitSell}" placeholder="Sell" id="esell-${i}" oninput="calcEditRow(${i})">
+        <span class="mn" id="etot-${i}">${£(it.revenue)}</span>
+        <span style="font-size:10px;color:#64748b">Cost:${£(it.unitCost)}</span>
+        <input type="hidden" id="erow-${i}" value="${it.rowNum}">
+      </div>`;
+    });
+    html += `</div><div id="edit-msg" style="margin-top:6px"></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn btn-s" onclick="saveEdit('${orderId}',${items.length})">💾 Save Changes</button>
+        <button class="btn btn-r" onclick="confirmDelete('${orderId}')">🗑 Delete Order</button>
+      </div></div>`;
+    wrap.innerHTML = html;
+    wrap._items = items;
+  } catch(e) { wrap.innerHTML = `<div class="msg er">${e.message}</div>`; }
+}
+
+function calcEditRow(i) {
+  const qty = parseFloat(document.getElementById(`eqty-${i}`)?.value)||0;
+  const sell = parseFloat(document.getElementById(`esell-${i}`)?.value)||0;
+  const t = document.getElementById(`etot-${i}`);
+  if(t) t.textContent = £(qty*sell);
+}
+
+async function saveEdit(orderId, count) {
+  const updates = [];
+  for(let i=0;i<count;i++) {
+    const row = parseInt(document.getElementById(`erow-${i}`)?.value);
+    const newQty = parseFloat(document.getElementById(`eqty-${i}`)?.value)||0;
+    const newUnitSell = parseFloat(document.getElementById(`esell-${i}`)?.value)||0;
+    if(row) updates.push({rowNum:row, newQty, newUnitSell});
+  }
+  showMsg('edit-msg','Saving...','info');
+  try {
+    const r = await post(`/orders/${orderId}/update`, {updates});
+    showMsg('edit-msg',`✓ Saved — Rev: ${£(r.totRev)} | Profit: ${£(r.totProfit)}${r.hasReturn?' (RETURN)':''}`, r.hasReturn?'wn':'ok');
+    toast('✓ Order updated');
+  } catch(e) { showMsg('edit-msg',e.message,'er'); }
+}
+
+async function confirmDelete(orderId) {
+  if(!confirm(`Delete ${orderId}? This cannot be undone.`)) return;
+  try {
+    await del(`/orders/${orderId}`);
+    toast('✓ Order deleted');
+    nav('orders');
+  } catch(e) { alert(e.message); }
+}
+
+// ── ORDERS ───────────────────────────────────────────────────────
+pages.orders = async function() {
+  await loadFD();
+  const body = document.getElementById('body');
+  body.innerHTML = `
+    <div class="card">
+      <div class="g3">
+        <div class="f"><label>Boss</label><select id="f-boss" onchange="loadOrders()"><option value="">All</option>${FD.bosses.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select></div>
+        <div class="f"><label>Type</label><select id="f-type" onchange="loadOrders()"><option value="">All</option><option>Wholesale</option><option>Retail</option></select></div>
+        <div class="f"><label>Search</label><input id="f-search" placeholder="Customer/ref..." oninput="loadOrders()"></div>
+      </div>
+    </div>
+    <div id="orders-tbl"></div>`;
+  loadOrders();
+};
+
+async function loadOrders() {
+  const boss = document.getElementById('f-boss')?.value||'';
+  const type = document.getElementById('f-type')?.value||'';
+  const q = document.getElementById('f-search')?.value||'';
+  document.getElementById('orders-tbl').innerHTML = '<div class="ld">Loading...</div>';
+  try {
+    let url = '/orders?';
+    if(boss) url+=`boss=${encodeURIComponent(boss)}&`;
+    if(type) url+=`type=${encodeURIComponent(type)}&`;
+    if(q) url+=`customer=${encodeURIComponent(q)}`;
+    const orders = await get(url);
+    if(!orders.length) { document.getElementById('orders-tbl').innerHTML='<div class="card"><div class="ld">No orders</div></div>'; return; }
+    const tRev = orders.reduce((s,o)=>s+o.revenue,0);
+    const tPro = orders.reduce((s,o)=>s+o.profit,0);
+    let html = `<div class="card" style="font-size:12px;color:#64748b;margin-bottom:6px">${orders.length} orders | Revenue: <b class="mn">${£(tRev)}</b> | Profit: <b class="mn ${cls(tPro)}">${£(tPro)}</b></div>`;
+    html += '<div class="card" style="overflow-x:auto"><table class="ordt"><tr><th>ID</th><th>Date</th><th>Boss</th><th>Customer</th><th>Ref</th><th>Type</th><th>Revenue</th><th>Profit</th><th>Margin</th><th>Week</th><th></th></tr>';
+    orders.forEach(o=>{
+      html += `<tr>
+        <td class="mn" style="font-size:11px">${esc(o.orderId)}</td>
+        <td>${esc(o.date)}</td>
+        <td>${esc(o.boss)}</td>
+        <td>${esc(o.customer||'')}</td>
+        <td style="font-size:11px">${esc(o.ref)}</td>
+        <td><span class="bw ${o.type==='Wholesale'?'w':'r'}">${o.type==='Wholesale'?'W':'R'}</span></td>
+        <td class="mn">${£(o.revenue)}</td>
+        <td class="mn ${cls(o.profit)}">${£(o.profit)}</td>
+        <td>${esc(o.margin)}</td>
+        <td>${o.week||''}</td>
+        <td class="act">
+          <button class="btn btn-xs btn-o" onclick="viewOrder('${esc(o.orderId)}')">View</button>
+          <button class="btn btn-xs btn-y" onclick="loadEdit('${esc(o.orderId)}');nav('return')">Edit</button>
+        </td>
+      </tr>`;
+    });
+    html += '</table></div>';
+    document.getElementById('orders-tbl').innerHTML = html;
+  } catch(e) { document.getElementById('orders-tbl').innerHTML=`<div class="msg er">${e.message}</div>`; }
+}
+
+async function viewOrder(orderId) {
+  const items = await get(`/orders/${orderId}/items`);
+  let html = `<div class="card" style="position:fixed;top:60px;left:50%;transform:translateX(-50%);width:min(600px,96vw);max-height:80vh;overflow-y:auto;z-index:500;box-shadow:0 8px 32px rgba(0,0,0,.2)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <b>${orderId} Items</b>
+      <button onclick="document.getElementById('view-modal').remove()" class="btn btn-g btn-sm">✕ Close</button>
+    </div>
+    <table class="ordt"><tr><th>Product</th><th>Qty</th><th>Sell</th><th>Revenue</th><th>Cost</th><th>Profit</th></tr>`;
+  items.forEach(it=>{
+    html += `<tr><td>${esc(it.name)}</td><td>${it.qty}</td><td class="mn">${£(it.unitSell)}</td><td class="mn">${£(it.revenue)}</td><td class="mn">${£(it.unitCost)}</td><td class="mn ${cls(it.profit)}">${£(it.profit)}</td></tr>`;
+  });
+  html += '</table></div>';
+  const modal = document.createElement('div');
+  modal.id = 'view-modal';
+  modal.innerHTML = html;
+  document.body.appendChild(modal);
+}
+
+// ── COST PRICES ──────────────────────────────────────────────────
+pages.costs = async function() {
+  const body = document.getElementById('body');
+  body.innerHTML = '<div class="ld">Loading products...</div>';
+  try {
+    PRODS = await get('/products');
+    await loadFD();
+    let html = `<div class="card">
+      <div class="tabs">
+        <button class="tab on" onclick="switchCostTab('view',this)">View All</button>
+        <button class="tab" onclick="switchCostTab('missing',this)">Missing Cost</button>
+        <button class="tab" onclick="switchCostTab('add',this)">Add Product</button>
+        <button class="tab" onclick="switchCostTab('bulk',this)">Bulk Update</button>
+      </div>
+      <div id="cost-view">
+        <input id="prod-search" placeholder="Search products..." oninput="filterProds()" style="margin-bottom:8px">
+        <div id="prod-list"></div>
+      </div>
+      <div id="cost-missing" style="display:none"></div>
+      <div id="cost-add" style="display:none">
+        <div class="f"><label>Product Name</label><input id="add-name"></div>
+        <div class="g2">
+          <div class="f"><label>Sell Price</label><input id="add-sell" type="number" step="0.01"></div>
+          <div class="f"><label>Cost Price</label><input id="add-cost" type="number" step="0.01"></div>
+        </div>
+        <button class="btn btn-s" onclick="addProd()">Add Product</button>
+        <div id="add-msg" style="margin-top:6px"></div>
+      </div>
+      <div id="cost-bulk" style="display:none">
+        <div class="f rel"><label>Product Name</label>
+          <input id="bulk-name" placeholder="Product name..." oninput="sugBulkProd(this.value)" autocomplete="off">
+          <div class="sug" id="sug-bulk"></div>
+        </div>
+        <div class="g2">
+          <div class="f"><label>New Cost £</label><input id="bulk-cost" type="number" step="0.01"></div>
+          <div class="f"><label>Filter Boss (optional)</label>
+            <select id="bulk-boss"><option value="">All Bosses</option>${FD.bosses.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select>
+          </div>
+        </div>
+        <div class="g2">
+          <div class="f"><label>From Date</label><input type="date" id="bulk-from"></div>
+          <div class="f"><label>To Date</label><input type="date" id="bulk-to"></div>
+        </div>
+        <button class="btn btn-p" onclick="doBulkCost()">Update Cost Prices</button>
+        <div id="bulk-msg" style="margin-top:6px"></div>
+      </div>
+    </div>`;
+    body.innerHTML = html;
+    renderProdList(PRODS);
+  } catch(e) { body.innerHTML = `<div class="msg er">${e.message}</div>`; }
+};
+
+function switchCostTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  ['view','missing','add','bulk'].forEach(t=>document.getElementById('cost-'+t).style.display=t===tab?'block':'none');
+  if(tab==='missing') renderMissingCost();
+}
+
+function renderProdList(prods) {
+  const list = document.getElementById('prod-list');
+  if(!list) return;
+  if(!prods.length){list.innerHTML='<div class="ld">No products</div>';return;}
+  let html = '<table class="ordt"><tr><th>Product</th><th>Sell</th><th>Cost</th><th>Profit</th><th>Margin</th><th></th></tr>';
+  prods.forEach(p=>{
+    const profit = p.sell-p.cost, mg = p.sell>0?((profit/p.sell)*100).toFixed(1)+'%':'0%';
+    html += `<tr id="prow-${p.row}">
+      <td>${esc(p.name)}</td>
+      <td><input type="number" step="0.01" value="${p.sell}" id="psell-${p.row}" style="width:70px;padding:3px 6px;font-size:11px"></td>
+      <td><input type="number" step="0.01" value="${p.cost}" id="pcost-${p.row}" style="width:70px;padding:3px 6px;font-size:11px" ${p.cost<=0?'style="border-color:#fca5a5"':''}></td>
+      <td class="mn ${cls(profit)}">${£(profit)}</td><td>${mg}</td>
+      <td><button class="btn btn-xs btn-s" onclick="savePrice(${p.row})">Save</button></td>
+    </tr>`;
+  });
+  html += '</table>';
+  list.innerHTML = html;
+}
+
+function filterProds() {
+  const q = (document.getElementById('prod-search')?.value||'').toLowerCase();
+  const filtered = q ? PRODS.filter(p=>p.name.toLowerCase().includes(q)) : PRODS;
+  renderProdList(filtered);
+}
+
+function renderMissingCost() {
+  const missing = PRODS.filter(p=>!p.cost||p.cost<=0);
+  const wrap = document.getElementById('cost-missing');
+  if(!missing.length){wrap.innerHTML='<div class="msg ok">✓ All products have cost prices!</div>';return;}
+  let html = `<div class="msg wn" style="display:block">⚠ ${missing.length} products missing cost price</div>`;
+  html += '<table class="ordt"><tr><th>Product</th><th>Sell</th><th>Cost</th><th></th></tr>';
+  missing.forEach(p=>{
+    html += `<tr><td>${esc(p.name)}</td><td class="mn">${£(p.sell)}</td>
+      <td><input type="number" step="0.01" placeholder="0.00" id="mc-${p.row}" style="width:80px;padding:3px 6px;font-size:11px"></td>
+      <td><button class="btn btn-xs btn-s" onclick="saveMissingCost(${p.row},${p.sell})">Save</button></td></tr>`;
+  });
+  html += '</table>';
+  wrap.innerHTML = html;
+}
+
+async function savePrice(row) {
+  const sell = document.getElementById(`psell-${row}`)?.value;
+  const cost = document.getElementById(`pcost-${row}`)?.value;
+  try {
+    await post('/products/updatePrice',{row,sell,cost});
+    toast('✓ Price saved');
+    PRODS = await get('/products');
+  } catch(e) { toast('Error: '+e.message); }
+}
+
+async function saveMissingCost(row, sell) {
+  const cost = document.getElementById(`mc-${row}`)?.value;
+  if(!cost||parseFloat(cost)<=0){alert('Enter a cost price');return;}
+  try {
+    await post('/products/updatePrice',{row,sell,cost});
+    toast('✓ Cost saved');
+    PRODS = await get('/products');
+    renderMissingCost();
+  } catch(e) { toast('Error: '+e.message); }
+}
+
+async function addProd() {
+  const name = document.getElementById('add-name')?.value?.trim();
+  const sell = document.getElementById('add-sell')?.value;
+  const cost = document.getElementById('add-cost')?.value;
+  if(!name) { showMsg('add-msg','Name required','er'); return; }
+  try {
+    const r = await post('/products/add',{name,sell,cost});
+    showMsg('add-msg',`✓ Added ${r.id}`,'ok');
+    PRODS = await get('/products');
+  } catch(e) { showMsg('add-msg',e.message,'er'); }
+}
+
+function sugBulkProd(val) {
+  const sug = document.getElementById('sug-bulk');
+  if(!val||val.length<2){sug.style.display='none';return;}
+  const q = val.toLowerCase();
+  const hits = PRODS.filter(p=>p.name.toLowerCase().includes(q)).slice(0,8);
+  if(!hits.length){sug.style.display='none';return;}
+  sug.innerHTML = hits.map(p=>`<div class="si" onclick="pickBulkProd('${esc(p.name)}')">${esc(p.name)} <span class="sc">${£(p.cost)}</span></div>`).join('');
+  sug.style.display='block';
+}
+function pickBulkProd(name) {
+  document.getElementById('bulk-name').value = name;
+  document.getElementById('sug-bulk').style.display='none';
+}
+
+async function doBulkCost() {
+  const productName = document.getElementById('bulk-name')?.value?.trim();
+  const newCost = document.getElementById('bulk-cost')?.value;
+  const filterBoss = document.getElementById('bulk-boss')?.value;
+  const filterFrom = document.getElementById('bulk-from')?.value;
+  const filterTo = document.getElementById('bulk-to')?.value;
+  if(!productName){showMsg('bulk-msg','Product name required','er');return;}
+  if(!newCost||parseFloat(newCost)<=0){showMsg('bulk-msg','Cost must be > 0','er');return;}
+  if(!confirm(`Update cost of "${productName}" to ${£(newCost)} for ALL matching orders?`)) return;
+  showMsg('bulk-msg','Updating...','info');
+  try {
+    const r = await post('/products/bulkCost',{productName,newCost:parseFloat(newCost),filterBoss,filterFrom,filterTo});
+    showMsg('bulk-msg',`✓ Updated ${r.itemsUpdated} items in ${r.ordersAffected} orders`,'ok');
+  } catch(e) { showMsg('bulk-msg',e.message,'er'); }
+}
+
+// ── REPORTS ──────────────────────────────────────────────────────
+pages.reports = async function() {
+  await loadFD();
+  const body = document.getElementById('body');
+  body.innerHTML = `
+    <div class="card">
+      <div class="tabs">
+        <button class="tab on" onclick="switchRepTab('sales',this)">Sales</button>
+        <button class="tab" onclick="switchRepTab('stock',this)">Stock Usage</button>
+      </div>
+      <div id="rep-sales">
+        <div class="g3">
+          <div class="f"><label>Boss</label><select id="r-boss"><option value="">All</option>${FD.bosses.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select></div>
+          <div class="f"><label>From</label><input type="date" id="r-from"></div>
+          <div class="f"><label>To</label><input type="date" id="r-to"></div>
+        </div>
+        <button class="btn btn-p" onclick="genReport()">Generate Report</button>
+      </div>
+      <div id="rep-stock" style="display:none">
+        <div class="g2">
+          <div class="f"><label>Boss</label><select id="s-boss"><option value="">All</option>${FD.bosses.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select></div>
+          <div class="f"><label>Week</label><input type="number" id="s-week" min="1" placeholder="e.g. 12"></div>
+        </div>
+        <button class="btn btn-p" onclick="genStock()">View Stock Usage</button>
+      </div>
+    </div>
+    <div id="rep-out"></div>`;
+};
+
+function switchRepTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('rep-sales').style.display = tab==='sales'?'block':'none';
+  document.getElementById('rep-stock').style.display = tab==='stock'?'block':'none';
+}
+
+async function genReport() {
+  const boss = document.getElementById('r-boss')?.value;
+  const from = document.getElementById('r-from')?.value;
+  const to = document.getElementById('r-to')?.value;
+  document.getElementById('rep-out').innerHTML='<div class="ld">Generating...</div>';
+  try {
+    let url='/orders?';
+    if(boss) url+=`boss=${encodeURIComponent(boss)}&`;
+    const orders = await get(url);
+    const filtered = orders.filter(o=>{
+      if(!from&&!to) return true;
+      const d = o.date ? new Date(o.date.split('/').reverse().join('-')) : null;
+      if(!d) return true;
+      if(from&&d<new Date(from)) return false;
+      if(to&&d>new Date(to)) return false;
+      return true;
+    });
+    const tRev=filtered.reduce((s,o)=>s+o.revenue,0), tPro=filtered.reduce((s,o)=>s+o.profit,0);
+    let html=`<div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+        <b>${filtered.length} Orders</b>
+        <span class="mn">${£(tRev)} | Profit: ${£(tPro)}</span>
+      </div>
+      <table class="ordt"><tr><th>ID</th><th>Date</th><th>Boss</th><th>Customer</th><th>Type</th><th>Revenue</th><th>Profit</th><th>Margin</th></tr>`;
+    filtered.forEach(o=>{
+      html+=`<tr><td class="mn" style="font-size:11px">${esc(o.orderId)}</td><td>${esc(o.date)}</td><td>${esc(o.boss)}</td><td>${esc(o.customer||o.ref)}</td><td><span class="bw ${o.type==='Wholesale'?'w':'r'}">${esc(o.type)}</span></td><td class="mn">${£(o.revenue)}</td><td class="mn ${cls(o.profit)}">${£(o.profit)}</td><td>${esc(o.margin)}</td></tr>`;
+    });
+    html+='</table></div>';
+    document.getElementById('rep-out').innerHTML=html;
+  } catch(e){document.getElementById('rep-out').innerHTML=`<div class="msg er">${e.message}</div>`;}
+}
+
+async function genStock() {
+  const boss = document.getElementById('s-boss')?.value;
+  const week = document.getElementById('s-week')?.value;
+  document.getElementById('rep-out').innerHTML='<div class="ld">Loading stock data...</div>';
+  try {
+    let url='/orders?';
+    if(boss) url+=`boss=${encodeURIComponent(boss)}&`;
+    if(week) url+=`week=${encodeURIComponent(week)}`;
+    const orders = await get(url);
+    // Load all items for these orders
+    const allItems = {};
+    await Promise.all(orders.map(async o=>{
+      const items = await get(`/orders/${o.orderId}/items`);
+      items.forEach(it=>{
+        const k=it.name.trim();
+        if(!allItems[k]) allItems[k]={name:k,qty:0,rev:0,profit:0};
+        allItems[k].qty+=it.qty; allItems[k].rev+=it.revenue; allItems[k].profit+=it.profit;
+      });
+    }));
+    const sorted = Object.values(allItems).sort((a,b)=>b.qty-a.qty);
+    let html=`<div class="card"><div class="section-hdr">Stock Usage</div><table class="ordt"><tr><th>Product</th><th>Qty Sold</th><th>Revenue</th><th>Profit</th></tr>`;
+    sorted.forEach(p=>{
+      html+=`<tr><td>${esc(p.name)}</td><td><b>${p.qty}</b></td><td class="mn">${£(p.rev)}</td><td class="mn ${cls(p.profit)}">${£(p.profit)}</td></tr>`;
+    });
+    html+='</table></div>';
+    document.getElementById('rep-out').innerHTML=html;
+  } catch(e){document.getElementById('rep-out').innerHTML=`<div class="msg er">${e.message}</div>`;}
+}
+
+// ── CUSTOMERS ───────────────────────────────────────────────────
+pages.customers = async function() {
+  const body = document.getElementById('body');
+  body.innerHTML = '<div class="ld">Loading...</div>';
+  try {
+    const custs = await get('/customers');
+    let html=`<div class="card">
+      <div class="section-hdr">Customers (${custs.length})</div>
+      <button class="btn btn-s btn-sm" onclick="addCustomer()">+ Add Customer</button>
+      <div id="cust-form" style="display:none;margin-top:10px">
+        <div class="g2">
+          <div class="f"><label>Name</label><input id="c-name"></div>
+          <div class="f"><label>Phone</label><input id="c-phone"></div>
+        </div>
+        <div class="f"><label>Type</label><select id="c-type"><option>Retail</option><option>Wholesale</option></select></div>
+        <input type="hidden" id="c-id">
+        <button class="btn btn-s btn-sm" onclick="saveCustomer()">Save</button>
+        <div id="c-msg"></div>
+      </div>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <table class="ordt"><tr><th>Name</th><th>Phone</th><th>Type</th><th>Created</th><th></th></tr>
+      ${custs.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.type)}</td><td>${esc(c.created)}</td><td><button class="btn btn-xs btn-o" onclick="editCustomer('${esc(c.id)}','${esc(c.name)}','${esc(c.phone)}','${esc(c.type)}')">Edit</button></td></tr>`).join('')}
+      </table>
+    </div>`;
+    body.innerHTML=html;
+  } catch(e){body.innerHTML=`<div class="msg er">${e.message}</div>`;}
+};
+
+function addCustomer(){
+  document.getElementById('cust-form').style.display='block';
+  document.getElementById('c-id').value='';
+  document.getElementById('c-name').value='';
+  document.getElementById('c-phone').value='';
+}
+function editCustomer(id,name,phone,type){
+  document.getElementById('cust-form').style.display='block';
+  document.getElementById('c-id').value=id;
+  document.getElementById('c-name').value=name;
+  document.getElementById('c-phone').value=phone;
+  document.getElementById('c-type').value=type;
+}
+async function saveCustomer(){
+  const data={id:document.getElementById('c-id').value||null,name:document.getElementById('c-name').value.trim(),phone:document.getElementById('c-phone').value.trim(),type:document.getElementById('c-type').value};
+  if(!data.name){showMsg('c-msg','Name required','er');return;}
+  try{const r=await post('/customers/save',data);showMsg('c-msg',`✓ ${r.action}`,'ok');setTimeout(()=>nav('customers'),1000);}catch(e){showMsg('c-msg',e.message,'er');}
+}
+
+// ── BOSSES ──────────────────────────────────────────────────────
+pages.bosses = async function() {
+  const body = document.getElementById('body');
+  body.innerHTML = '<div class="ld">Loading...</div>';
+  try {
+    const bosses = await get('/bosses');
+    let html=`<div class="card">
+      <div class="section-hdr">Bosses (${bosses.length})</div>
+      <button class="btn btn-s btn-sm" onclick="addBoss()">+ Add Boss</button>
+      <div id="boss-form" style="display:none;margin-top:10px">
+        <div class="g2">
+          <div class="f"><label>Name</label><input id="b-name"></div>
+          <div class="f"><label>Role</label><input id="b-role" placeholder="Manager"></div>
+        </div>
+        <input type="hidden" id="b-id">
+        <button class="btn btn-s btn-sm" onclick="saveBoss()">Save</button>
+        <div id="b-msg"></div>
+      </div>
+    </div>
+    <div class="card"><table class="ordt"><tr><th>Name</th><th>Role</th><th>Active</th><th></th></tr>
+    ${bosses.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td>${esc(b.role)}</td><td>${esc(b.active)}</td><td><button class="btn btn-xs btn-o" onclick="editBoss('${esc(b.id)}','${esc(b.name)}','${esc(b.role)}')">Edit</button></td></tr>`).join('')}
+    </table></div>`;
+    body.innerHTML=html;
+  } catch(e){body.innerHTML=`<div class="msg er">${e.message}</div>`;}
+};
+
+function addBoss(){document.getElementById('boss-form').style.display='block';document.getElementById('b-id').value='';document.getElementById('b-name').value='';}
+function editBoss(id,name,role){document.getElementById('boss-form').style.display='block';document.getElementById('b-id').value=id;document.getElementById('b-name').value=name;document.getElementById('b-role').value=role;}
+async function saveBoss(){
+  const data={id:document.getElementById('b-id').value||null,name:document.getElementById('b-name').value.trim(),role:document.getElementById('b-role').value||'Manager',active:'Yes'};
+  if(!data.name){showMsg('b-msg','Name required','er');return;}
+  try{const r=await post('/bosses/save',data);showMsg('b-msg',`✓ ${r.action}`,'ok');setTimeout(()=>nav('bosses'),1000);}catch(e){showMsg('b-msg',e.message,'er');}
+}
+
+// ── EXPENSES ────────────────────────────────────────────────────
+pages.expenses = async function() {
+  await loadFD();
+  const body = document.getElementById('body');
+  body.innerHTML = `
+    <div class="card">
+      <div class="g2">
+        <div class="f"><label>Boss</label><select id="e-boss-f" onchange="loadExpenses()"><option value="">All</option>${FD.bosses.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select></div>
+        <div class="f"><label>Category</label><input id="e-cat-f" placeholder="Filter..." oninput="loadExpenses()"></div>
+      </div>
+      <div class="g2">
+        <div class="f"><label>From</label><input type="date" id="e-from-f" oninput="loadExpenses()"></div>
+        <div class="f"><label>To</label><input type="date" id="e-to-f" oninput="loadExpenses()"></div>
+      </div>
+      <button class="btn btn-s btn-sm" onclick="showAddExpense()">+ Add Expense</button>
+    </div>
+    <div id="exp-add" class="card" style="display:none">
+      <div class="section-hdr">Add Expense</div>
+      <div class="g2">
+        <div class="f"><label>Date</label><input type="date" id="exp-date" value="${FD.week.todayISO}"></div>
+        <div class="f"><label>Amount £</label><input type="number" step="0.01" id="exp-amt"></div>
+      </div>
+      <div class="g2">
+        <div class="f"><label>Category</label><input id="exp-cat" list="exp-cats" placeholder="e.g. Fuel, Rent">
+          <datalist id="exp-cats"><option>Fuel</option><option>Rent</option><option>Staff</option><option>Stock</option><option>Equipment</option><option>Other</option></datalist>
+        </div>
+        <div class="f"><label>Boss</label><select id="exp-boss"><option value="">None</option>${FD.bosses.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select></div>
+      </div>
+      <div class="f"><label>Description</label><input id="exp-desc"></div>
+      <div class="f"><label>Notes</label><input id="exp-notes"></div>
+      <input type="hidden" id="exp-id">
+      <button class="btn btn-s btn-sm" onclick="saveExpense()">Save Expense</button>
+      <div id="exp-msg"></div>
+    </div>
+    <div id="exp-list"></div>`;
+  loadExpenses();
+};
+
+function showAddExpense(){document.getElementById('exp-add').style.display='block';}
+async function loadExpenses() {
+  const boss=document.getElementById('e-boss-f')?.value||'';
+  const from=document.getElementById('e-from-f')?.value||'';
+  const to=document.getElementById('e-to-f')?.value||'';
+  document.getElementById('exp-list').innerHTML='<div class="ld">Loading...</div>';
+  try{
+    let url='/expenses?';
+    if(boss) url+=`boss=${encodeURIComponent(boss)}&`;
+    if(from) url+=`df=${from}&`;
+    if(to) url+=`dt=${to}`;
+    const exps=await get(url);
+    const total=exps.reduce((s,e)=>s+e.amount,0);
+    let html=`<div class="card"><div style="font-size:12px;color:#64748b;margin-bottom:8px">${exps.length} expenses | Total: <b class="mn neg">-${£(total)}</b></div>
+      <table class="ordt"><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Boss</th><th></th></tr>`;
+    exps.forEach(e=>{
+      html+=`<tr><td>${esc(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.description)}</td><td class="mn neg">-${£(e.amount)}</td><td>${esc(e.boss)}</td>
+        <td><button class="btn btn-xs btn-o" onclick="editExpense('${esc(e.id)}')">Edit</button> <button class="btn btn-xs btn-r" onclick="delExpense('${esc(e.id)}')">Del</button></td></tr>`;
+    });
+    html+='</table></div>';
+    document.getElementById('exp-list').innerHTML=html;
+    document.getElementById('exp-list')._data=exps;
+  }catch(e){document.getElementById('exp-list').innerHTML=`<div class="msg er">${e.message}</div>`;}
+}
+
+function editExpense(id){
+  const data=document.getElementById('exp-list')._data?.find(e=>e.id===id);
+  if(!data)return;
+  document.getElementById('exp-add').style.display='block';
+  document.getElementById('exp-id').value=id;
+  document.getElementById('exp-date').value=data.date.split('/').reverse().join('-');
+  document.getElementById('exp-amt').value=data.amount;
+  document.getElementById('exp-cat').value=data.category;
+  document.getElementById('exp-boss').value=data.boss;
+  document.getElementById('exp-desc').value=data.description;
+  document.getElementById('exp-notes').value=data.notes;
+}
+
+async function saveExpense(){
+  const data={id:document.getElementById('exp-id').value||null,date:document.getElementById('exp-date').value,amount:document.getElementById('exp-amt').value,category:document.getElementById('exp-cat').value,boss:document.getElementById('exp-boss').value,description:document.getElementById('exp-desc').value,notes:document.getElementById('exp-notes').value};
+  if(!data.date||!data.category||!data.amount){showMsg('exp-msg','Date, category and amount required','er');return;}
+  try{const r=await post('/expenses/save',data);showMsg('exp-msg','✓ Saved','ok');toast('✓ Expense saved');setTimeout(()=>{document.getElementById('exp-add').style.display='none';loadExpenses();},800);}catch(e){showMsg('exp-msg',e.message,'er');}
+}
+
+async function delExpense(id){
+  if(!confirm('Delete expense?'))return;
+  try{await del(`/expenses/${id}`);toast('✓ Deleted');loadExpenses();}catch(e){alert(e.message);}
+}
+
+// ── DATABASE ────────────────────────────────────────────────────
+pages.db = async function() {
+  const body = document.getElementById('body');
+  body.innerHTML = `<div class="card">
+    <h2 style="margin-bottom:4px">🗄 Database Manager</h2>
+    <p style="font-size:12px;color:#64748b;margin-bottom:16px">Connect your Google Sheet. Keep the same sheet as before.</p>
+    <div id="db-status"></div>
+    <div class="f"><label>Google Sheet URL or ID</label><input id="db-inp" placeholder="https://docs.google.com/spreadsheets/d/YOUR_ID"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-s" onclick="dbConnect()">Connect</button>
+      <button class="btn btn-g" onclick="dbDisconn()">Disconnect</button>
+    </div>
+    <div id="db-msg" style="margin-top:8px"></div>
+  </div>`;
+  try{const s=await get('/db/status');document.getElementById('db-status').innerHTML=s.connected?`<div class="msg ok" style="display:block">✓ Connected: <b>${esc(s.name)}</b> (${s.sheetCount} sheets)</div>`:`<div class="msg wn" style="display:block">Not connected</div>`;}catch(e){}
+};
+
+async function dbConnect(){
+  const v=document.getElementById('db-inp').value.trim();
+  if(!v){showMsg('db-msg','Enter URL or ID','er');return;}
+  showMsg('db-msg','Connecting...','info');
+  try{const r=await post('/db/connect',{input:v});if(r.ok){showMsg('db-msg',`✓ Connected: ${r.name}`,'ok');toast('✓ Connected');setTimeout(()=>nav('dash'),1500);}else{showMsg('db-msg',r.error,'er');}}catch(e){showMsg('db-msg',e.message,'er');}
+}
+
+async function dbDisconn(){
+  if(!confirm('Disconnect?'))return;
+  try{await post('/db/disconnect',{});toast('Disconnected');nav('db');}catch(e){alert(e.message);}
+}
+
+// ── Customer suggestions ─────────────────────────────────────────
+function sugCust(val) {
+  const sug = document.getElementById('sug-cust');
+  if(!sug) return;
+  if(!val||val.length<2){sug.style.display='none';return;}
+  const q=val.toLowerCase();
+  const hits=FD.customers.filter(c=>c.name.toLowerCase().includes(q)).slice(0,8);
+  if(!hits.length){sug.style.display='none';return;}
+  sug.innerHTML=hits.map(c=>`<div class="si" onclick="pickCust('${esc(c.name)}')">${esc(c.name)} <span class="bw ${c.type==='Wholesale'?'w':'r'}">${c.type==='Wholesale'?'W':'R'}</span></div>`).join('');
+  sug.style.display='block';
+}
+function pickCust(name){
+  document.getElementById('ord-cust').value=name;
+  document.getElementById('sug-cust').style.display='none';
+}
+
+// ── Helpers ─────────────────────────────────────────────────────
+function showMsg(id, text, cls) {
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.textContent = text;
+  el.className = 'msg '+ cls;
+}
+
+async function loadFD() {
+  if(FD.bosses.length) return;
+  try{FD=await get('/formdata');}catch(e){}
+  try{PRODS=await get('/products');}catch(e){}
+}
+
+// ── Init ─────────────────────────────────────────────────────────
+(async ()=>{
+  try{
+    const status = await get('/db/status');
+    if(status.connected) nav('dash');
+    else nav('db');
+  }catch(e){ nav('db'); }
+})();
+</script>
+</body>
+</html>
